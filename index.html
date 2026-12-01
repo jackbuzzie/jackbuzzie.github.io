@@ -3,63 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="color-scheme" content="light dark">
-<title>jackbuzzie</title>
-<meta name="description" content="Games and quizzes by Jack: make10, The Train Game and more.">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="jackbuzzie">
-<meta property="og:title" content="jackbuzzie: games and quizzes">
-<meta property="og:description" content="make10, The Train Game, and quizzes about Sydney and Taylor Swift.">
-<meta property="og:url" content="https://jackbuzzie.com/">
-<link rel="canonical" href="https://jackbuzzie.com/">
-<meta property="og:image" content="https://jackbuzzie.com/quizzes/previews/quizzes.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://jackbuzzie.com/quizzes/previews/quizzes.png">
-<link rel="icon" href="icons/hub.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/hub.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-  :root { --bg: #f8f9fa; --text: #1a1a1a; --muted: #5f666d; --card: #fff; --line: rgba(0,0,0,.08); }
-  @media (prefers-color-scheme: dark) { :root { --bg: #191919; --text: #ebebeb; --muted: #9b9b9b; --card: #202020; --line: rgba(255,255,255,.08); } }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 3.5rem 2rem 4rem; }
-  .wrap { max-width: 720px; margin: 0 auto; }
-  h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.035em; margin-bottom: .4rem; }
-  .lead { color: var(--muted); font-size: 1rem; margin-bottom: 2rem; }
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-  @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
-  a.card { display: block; min-height: 140px; padding: 22px 24px; border-radius: 18px; text-decoration: none; color: inherit; transition: filter .15s; }
-  a.card:hover { filter: brightness(.97); }
-  .card.make10 { background: #1f2326; color: #fff; }
-  .card.quizzes { background: rgba(249,157,28,.14); }
-  .kind { font-size: .82rem; font-weight: 600; opacity: .62; margin-bottom: 6px; }
-  h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
-  .card p { font-size: .95rem; line-height: 1.5; opacity: .7; }
-  footer { margin-top: 2.5rem; font-size: .9rem; color: var(--muted); }
-  footer a { color: inherit; font-weight: 600; }
-</style>
+<title>jackbuzzie's quizzes</title>
+<link rel="canonical" href="https://jackbuzzie.com/quizzes/">
+<meta http-equiv="refresh" content="0; url=/quizzes/">
+<script>location.replace('/quizzes/' + location.search + location.hash);</script>
 </head>
-<body>
-<div class="wrap">
-  <h1>jackbuzzie</h1>
-  <p class="lead">Games and quizzes I've made.</p>
-  <main class="grid">
-    <a class="card make10" href="https://make10game.com/">
-      <div class="kind">Daily puzzle</div>
-      <h2>make10</h2>
-      <p>The Sydney train carriage game. Use all four digits to make 10.</p>
-    </a>
-    <a class="card quizzes" href="/quizzes/">
-      <div class="kind">Quizzes</div>
-      <h2>The Train Game and more</h2>
-      <p>Name every Sydney station, Blue Mountains suburb, Northern Beaches beach, or Taylor Swift song.</p>
-    </a>
-  </main>
-  <footer>Code on <a href="https://github.com/jackbuzzie">GitHub</a>.</footer>
-</div>
-<script src="/quizzes/site.js" defer></script>
-</body>
+<body><p><a href="/quizzes/">jackbuzzie's quizzes</a></p></body>
 </html>
