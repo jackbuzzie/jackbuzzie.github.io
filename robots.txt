@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jackbuzzie.com/sitemap.xml
+Sitemap: https://jackbuzzie.com/quizzes/sitemap.xml
