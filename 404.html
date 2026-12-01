@@ -2,6 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>
+// short links: jackbuzzie.com/beach -> /quizzes/beaches, etc.
+(function () {
+  var Q = '/quizzes/', M = {
+    beach: 'beaches', beaches: 'beaches', northernbeaches: 'beaches',
+    mountains: 'mountains', mountain: 'mountains', bluemountains: 'mountains', bm: 'mountains',
+    taylor: 'taylor', taylorswift: 'taylor', swift: 'taylor', tswift: 'taylor', ts: 'taylor',
+    train: 'train', trains: 'train', traingame: 'train', thetraingame: 'train',
+    leaderboard: 'leaderboard', leaderboards: 'leaderboard', lb: 'leaderboard',
+    quiz: '', quizzes: '', games: '', game: '', play: ''
+  };
+  var k = location.pathname.split('/').filter(Boolean).pop() || '';
+  k = decodeURIComponent(k).toLowerCase().replace(/\.html$/, '').replace(/[^a-z0-9]/g, '');
+  if (k === 'make10' || k === 'maketen') return location.replace('https://make10game.com/');
+  if (k in M) location.replace(Q + M[k] + location.search + location.hash);
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
