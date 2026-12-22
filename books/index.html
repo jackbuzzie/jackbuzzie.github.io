@@ -70,6 +70,8 @@
   .full { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px; }
   .full summary { cursor: pointer; font-size: .88rem; font-weight: 700; color: var(--muted); }
   .full summary:hover { color: var(--text); }
+  .link { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .link:hover { color: var(--text); }
   @media (max-width: 600px) { .lookup { flex-direction: column; } }
   .err { margin-top: 12px; color: #c8392b; font-size: .88rem; font-weight: 600; }
   .err:empty { display: none; }
@@ -215,8 +217,7 @@
   <!-- import -->
   <section class="card intro" id="importView">
     <div class="motif" aria-hidden="true" id="introStars"></div>
-    <h2>Your Goodreads library, as a tier list</h2>
-    <p>The books you've read, grouped by rating.</p>
+    <h2>See your Goodreads library grouped by rating</h2>
     <form class="lookup" id="lookup" novalidate>
       <input type="text" id="who" placeholder="goodreads.com/user/show/12345678" aria-label="Goodreads username, profile link or user ID" autocomplete="off" autocapitalize="off" spellcheck="false">
       <button class="btn primary" id="go" type="submit">Make my tier list</button>
@@ -251,8 +252,8 @@
         <button class="btn primary" id="saveBtn" type="button">Download image</button>
       </div>
       <div class="opts">
-        <label><input type="checkbox" id="optEmpty"> Show empty tiers</label>
         <label><input type="checkbox" id="optUnrated"> Show unrated books</label>
+        <label><input type="checkbox" id="optEmpty"> Show empty tiers</label>
         <label><input type="checkbox" id="optBig"> Bigger covers</label>
         <span class="sp"></span>
         <span id="undated"></span>
@@ -417,6 +418,11 @@
   ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
   drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
   $('newBtn').addEventListener('click', () => { $('listView').hidden = true; $('importView').hidden = false; $('newBtn').hidden = true; $('file').value = ''; });
+  $('undated').addEventListener('click', e => {
+    if (!e.target.closest('.link')) return;
+    $('newBtn').click();
+    const full = document.querySelector('.full'); full.open = true; full.scrollIntoView({ block: 'center' }); full.querySelector('summary').focus({ preventScroll: true });
+  });
 
   /* ---------- profile lookup ----------
      Goodreads' embeddable shelf widget is public: the 100 latest additions to "read", with quarter stars and covers
@@ -624,7 +630,7 @@
     const r = list.filter(b => rated(b) > 0);
     const avg = r.length ? (r.reduce((s, b) => s + rated(b), 0) / r.length) : 0;
     $('stats').innerHTML = `<b>${list.length}</b> book${list.length === 1 ? '' : 's'}${r.length ? ` | avg <b>${avg.toFixed(2)}</b>` : ''}`;
-    if (who) { $('undated').textContent = books.length >= 100 ? 'Latest 100 books added | import your export for all books and dates' : 'Import your export to filter by date'; return; }
+    if (who) { $('undated').innerHTML = books.length >= 100 ? 'Latest 100 books added | <button type="button" class="link">import your export</button> for all books and dates' : '<button type="button" class="link">Import your export</button> to filter by date'; return; }
     const undated = books.filter(b => !when(b)).length;
     $('undated').textContent = filter.kind !== 'all' && undated ? `${undated} book${undated === 1 ? ' has' : 's have'} no date and only show in All time` : '';
   }
