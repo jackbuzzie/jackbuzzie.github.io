@@ -17,6 +17,7 @@
   var k = location.pathname.split('/').filter(Boolean).pop() || '';
   k = decodeURIComponent(k).toLowerCase().replace(/\.html$/, '').replace(/[^a-z0-9]/g, '');
   if (k === 'make10' || k === 'maketen') return location.replace('https://make10game.com/');
+  if (['goodreads', 'goodread', 'book', 'booktiers'].includes(k)) return location.replace('/books/' + location.search + location.hash);
   if (k in M) location.replace(Q + M[k] + location.search + location.hash);
 })();
 </script>
