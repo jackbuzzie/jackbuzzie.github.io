@@ -94,8 +94,11 @@
   .saves { display: flex; gap: 8px; margin-left: auto; }
   .saves .btn:disabled { opacity: .55; cursor: default; }
   .story { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .story img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 140px); border-radius: 10px; border: 1px solid var(--line); }
+  .story img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 176px); align-self: center; border-radius: 10px; border: 1px solid var(--line); }
   .story .row { display: flex; gap: 8px; }
+  .cond { display: flex; gap: 6px; align-items: center; justify-content: center; font-size: .85rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .cond input { accent-color: var(--star); }
+  .cond[hidden] { display: none; }
   .story .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   .story .btn[hidden] { display: none; }
   .story .btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -290,6 +293,7 @@
 <div class="scrim" id="storyScrim" hidden>
   <div class="card story" role="dialog" aria-modal="true" aria-label="Your story image">
     <img id="storyImg" alt="Preview of your tier list as a story">
+    <label class="cond" id="condWrap"><input type="checkbox" id="optCond"> Condense tiers with 1 book</label>
     <div class="row">
       <button class="btn" id="storyClose" type="button">Close</button>
       <button class="btn" id="storySave" type="button">Save</button>
@@ -704,7 +708,13 @@
       }
       g.restore();
     };
-    const blob = () => new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('canvas')), 'image/png'));
+    // not toBlob: Chrome can hold that back for several seconds until the page is idle
+    const blob = () => {
+      const s = atob(cv.toDataURL('image/png').split(',')[1] || ''), u = new Uint8Array(s.length);
+      if (!s) throw new Error('canvas');
+      for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+      return new Blob([u], { type: 'image/png' });
+    };
     return { g, C, box, text, stars, cover, blob };
   }
   function rowsFor(list) {
@@ -738,14 +748,26 @@
     return p.blob();
   }
 
+  // neighbouring tiers with one book each become a single row, with each rating under its cover
+  function condense(rows) {
+    const out = [];
+    for (let i = 0; i < rows.length;) {
+      let j = i; while (j < rows.length && rows[j].t > 0 && rows[j].books.length === 1) j++;
+      if (j - i > 1) { out.push({ mix: true, from: rows[i].t, to: rows[j - 1].t, books: rows.slice(i, j).map(r => r.books[0]) }); i = j; }
+      else out.push(rows[i++]);
+    }
+    return out;
+  }
+
   // 1080 x 1920 for stories: covers as big as will fit, clear of Instagram's own buttons at the top and bottom
   function drawStory(list, art) {
-    const rows = rowsFor(list).filter(r => r.books.length), W = 1080, H = 1920, M = 36, P = 16, LBL = 186, IN = 3, TOP = 250, END = 1610, HEAD = 124, FOOT = 56;
+    const full = rowsFor(list).filter(r => r.books.length), rows = opts.condense === false ? full : condense(full), W = 1080, H = 1920, M = 36, P = 16, LBL = 186, IN = 3, TOP = 250, END = 1610, HEAD = 124, FOOT = 56;
     const sx = M + P + LBL, sw = W - M - P - sx, room = END - TOP - HEAD - FOOT - 12;
     const GAPY = 6, most = Math.floor(room / rows.length) - GAPY;
+    const capF = bw => Math.min(22, bw * 0.4), line = (r, bw) => bw * 1.5 + (r.mix ? capF(bw) + 5 : 0);   // a condensed row has a rating under each cover
     const fit = (bw, min) => {
       const gap = bw < 30 ? 2 : 5, per = Math.floor((sw - 2 * IN + gap) / (bw + gap));
-      const hs = rows.map(r => { const n = Math.ceil(r.books.length / per); return Math.max(min, n ? n * (bw * 1.5 + gap) - gap + 2 * IN : 0); });
+      const hs = rows.map(r => { const n = Math.ceil(r.books.length / per); return Math.max(min, n ? n * (line(r, bw) + gap) - gap + 2 * IN : 0); });
       return { bw, gap, per, hs, sum: hs.reduce((a, b) => a + b + GAPY, 0) };
     };
     // shorter rows leave space for a second line of covers in the full tiers, so use whichever gives the biggest covers
@@ -761,12 +783,21 @@
     let y = TOP + off + HEAD; p.box(M, y, W - 2 * M, cardH, 22, C('card')); y += 6;
     rows.forEach((r, ri) => {
       const h = hs[ri], fs = s * 0.72, ly = y + GAPY / 2 + (h - s - fs - 4) / 2;
-      p.stars(r.t, x0, ly, s);
-      const nw = p.text(r.t === 0 ? 'Unrated' : fmt(r.t), x0 + 2, ly + s + fs + 1, F(800, fs), C('text'));
-      p.text(` | ${r.books.length}`, x0 + 2 + nw, ly + s + fs + 1, F(700, fs), C('muted'));
+      if (r.mix) {
+        p.text(`${fmt(r.from)} to ${fmt(r.to)}`, x0 + 2, ly + s * 0.85, F(800, s * 0.9), C('text'), LBL - 12);
+        p.text('1 book each', x0 + 2, ly + s + fs + 1, F(700, fs), C('muted'), LBL - 12);
+      } else {
+        p.stars(r.t, x0, ly, s);
+        const nw = p.text(r.t === 0 ? 'Unrated' : fmt(r.t), x0 + 2, ly + s + fs + 1, F(800, fs), C('text'));
+        p.text(` | ${r.books.length}`, x0 + 2 + nw, ly + s + fs + 1, F(700, fs), C('muted'));
+      }
       p.box(sx, y + GAPY / 2, sw, h, 6, C('row'));
-      const lines = Math.ceil(r.books.length / L.per), oy = (h - (lines * (bh + L.gap) - L.gap)) / 2;
-      r.books.forEach((b, i) => p.cover(b, art.get(b), sx + IN + (i % L.per) * (L.bw + L.gap), y + GAPY / 2 + oy + Math.floor(i / L.per) * (bh + L.gap), L.bw, bh));
+      const lines = Math.ceil(r.books.length / L.per), lh = line(r, L.bw), oy = (h - (lines * (lh + L.gap) - L.gap)) / 2;
+      r.books.forEach((b, i) => {
+        const x = sx + IN + (i % L.per) * (L.bw + L.gap), cy = y + GAPY / 2 + oy + Math.floor(i / L.per) * (lh + L.gap);
+        p.cover(b, art.get(b), x, cy, L.bw, bh);
+        if (r.mix) { g.textAlign = 'center'; p.text(fmt(rated(b)), x + L.bw / 2, cy + bh + capF(L.bw) + 1, F(800, capF(L.bw)), C('text')); g.textAlign = 'left'; }
+      });
       y += h + GAPY;
     });
     g.textAlign = 'center'; p.text('jackbuzzie.com/books', W / 2, y + 6 + 42, F(700, 26), C('muted'));
@@ -783,9 +814,8 @@
     let after = label; saving = true; $('saveBtn').disabled = $('storyBtn').disabled = true; btn.textContent = 'Getting covers…';
     try {
       const art = await loadArt(list, n => { btn.textContent = `Covers ${n}/${list.length}`; });
-      const blob = await draw(list, art);
-      for (const im of art.values()) if (im) im.close();
-      use(blob);
+      const blob = draw(list, art);
+      if (!use(blob, list, art)) for (const im of art.values()) if (im) im.close();
     } catch (e) { after = "Couldn't make it, try again"; }
     saving = false; btn.textContent = after; $('saveBtn').disabled = $('storyBtn').disabled = !books.filter(inFilter).length;
   }
@@ -794,16 +824,25 @@
   }));
 
   // story preview: phones only open the share menu straight after a tap, so sharing gets its own button
-  let story = null;
-  $('storyBtn').addEventListener('click', () => makeImage($('storyBtn'), 'Story image', drawStory, blob => {
-    story = new File([blob], fileName('story'), { type: 'image/png' });
-    $('storyImg').src = URL.createObjectURL(story);
+  let story = null, storyFrom = null;
+  function setStory(blob) {
+    if ($('storyImg').src) URL.revokeObjectURL($('storyImg').src);
+    story = new File([blob], fileName('story'), { type: 'image/png' }); $('storyImg').src = URL.createObjectURL(story);
+  }
+  $('storyBtn').addEventListener('click', () => makeImage($('storyBtn'), 'Story image', drawStory, (blob, list, art) => {
+    storyFrom = { list, art }; setStory(blob);
+    $('condWrap').hidden = !condense(rowsFor(list).filter(r => r.books.length)).some(r => r.mix); $('optCond').checked = opts.condense !== false;
     $('storyShare').hidden = !(navigator.canShare && navigator.canShare({ files: [story] }));
     $('storySave').classList.toggle('primary', $('storyShare').hidden);
     $('storyScrim').hidden = false; $($('storyShare').hidden ? 'storySave' : 'storyShare').focus();
     if (window.gcEvent) gcEvent('Story');
+    return true;   // the covers are kept until the preview closes, so the switch can redraw
   }));
-  function closeStory() { $('storyScrim').hidden = true; URL.revokeObjectURL($('storyImg').src); $('storyImg').removeAttribute('src'); story = null; $('storyBtn').focus(); }
+  $('optCond').onchange = e => {
+    opts.condense = e.target.checked; LS.set('opts', opts);
+    setStory(drawStory(storyFrom.list, storyFrom.art));
+  };
+  function closeStory() { $('storyScrim').hidden = true; URL.revokeObjectURL($('storyImg').src); $('storyImg').removeAttribute('src'); for (const im of storyFrom.art.values()) if (im) im.close(); story = storyFrom = null; $('storyBtn').focus(); }
   $('storyClose').onclick = closeStory;
   $('storySave').onclick = () => saveBlob(story, story.name);
   $('storyShare').onclick = async () => { try { await navigator.share({ files: [story] }); } catch (e) { if (e.name !== 'AbortError' && story) saveBlob(story, story.name); } };
