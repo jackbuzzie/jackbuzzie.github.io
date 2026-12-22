@@ -879,12 +879,15 @@
   // iPhone downloads land in Files; only the share menu's Save Image (or holding the picture) reaches Photos
   const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const HOLD = 'Hold the picture, then tap Save to Photos';
+  // on phones the story image is the only one: it goes to Photos, while a plain download is just a file
+  if (IOS || /Android/.test(navigator.userAgent)) { $('saveBtn').hidden = true; $('storyBtn').classList.add('primary'); $('storyBtn').textContent = 'Save or share image'; }
+  const STORY = $('storyBtn').textContent;
   let story = null, storyFrom = null;
   function setStory(blob) {
     if ($('storyImg').src) URL.revokeObjectURL($('storyImg').src);
     story = new File([blob], fileName('story'), { type: 'image/png' }); $('storyImg').src = URL.createObjectURL(story);
   }
-  $('storyBtn').addEventListener('click', () => makeImage($('storyBtn'), 'Story image', drawStory, (blob, list, art) => {
+  $('storyBtn').addEventListener('click', () => makeImage($('storyBtn'), STORY, drawStory, (blob, list, art) => {
     storyFrom = { list, art }; setStory(blob);
     $('condWrap').hidden = !condense(rowsFor(list).filter(r => r.books.length)).some(r => r.mix); $('optCond').checked = opts.condense !== false;
     $('storyShare').hidden = !(navigator.canShare && navigator.canShare({ files: [story] }));
