@@ -106,6 +106,8 @@
   .range[hidden] { display: none; }
   .range input { font: inherit; font-size: .82rem; font-weight: 600; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
   .stats { font-size: .85rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .new-list { display: none; align-items: center; gap: 5px; margin-left: auto; }   /* phones only: the header has no space for the words */
+  .new-list svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   .stats b { color: var(--text); font-weight: 800; }
   .opts { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; width: 100%; border-top: 1px solid var(--line); padding-top: 10px; font-size: .8rem; font-weight: 600; color: var(--muted); }
   .opts label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
@@ -127,7 +129,7 @@
   .story #storyShare[hidden] { display: none; }
   .story .btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .chips[hidden] { display: none; }
-  .toolbar .chips[hidden] ~ .stats { order: -1; }
+  .toolbar .chips[hidden] ~ .stats, .toolbar .chips[hidden] ~ .new-list { order: -1; }
 
   /* ---------- tiers ---------- */
   .tiers { padding: 6px 16px; }
@@ -201,7 +203,8 @@
   @media (max-width: 600px) {
     body { padding: 2rem 1rem 3rem; }
     header h1 { font-size: 1.6rem; }
-    .ghost .t { display: none; }
+    .ghost .t, #newBtn { display: none; }
+    .new-list { display: inline-flex; }
     .chips { flex-basis: 100%; }
     .saves { flex: 1 1 100%; }
     .saves .btn { flex: 1; }
@@ -270,6 +273,7 @@
         <input type="date" id="from" aria-label="From"> to <input type="date" id="to" aria-label="To">
       </div>
       <div class="stats" id="stats"></div>
+      <button class="btn new-list" id="newBtn2" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New list</button>
       <div class="saves">
         <button class="btn" id="storyBtn" type="button">Story image</button>
         <button class="btn primary" id="saveBtn" type="button">Download image</button>
@@ -453,6 +457,7 @@
   ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
   drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
   $('newBtn').addEventListener('click', () => { $('listView').hidden = true; $('importView').hidden = false; $('newBtn').hidden = true; $('file').value = ''; });
+  $('newBtn2').onclick = () => $('newBtn').click();
   $('undated').addEventListener('click', e => {
     if (!e.target.closest('.link')) return;
     $('newBtn').click();
@@ -709,7 +714,7 @@
         g.drawImage(im, 0, 0, cv.width, cv.height);
         cv.close = () => { cv.width = cv.height = 0; };   // phones limit how much canvas a page can hold
         const px = g.getImageData(0, 0, cv.width, cv.height).data;
-        for (let i = 3; i < px.length; i += 4) if (px[i]) return cv;
+        for (let i = 3; i < px.length; i += 4) if (px[i] > 40) return cv;   // not just "above 0": Brave adds noise to what a page reads back
         cv.close();
       } catch (e) {} finally { if (src) URL.revokeObjectURL(src); }
     }
