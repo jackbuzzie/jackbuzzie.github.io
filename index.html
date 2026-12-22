@@ -23,7 +23,12 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 3.5rem 2rem 4rem; }
     .container { max-width: 860px; margin: 0 auto; }
-    h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.035em; margin-bottom: 1.5rem; }
+    header { margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.035em; }
+    .hdr-actions { display: flex; gap: 4px; }
+    .fbk-open { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .85rem; font-weight: 600; color: var(--muted); background: none; border: none; border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+    .fbk-open:hover { color: var(--text); background: rgba(0,0,0,.05); }
+    .fbk-open svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     .card {
         display: flex; flex-direction: column; align-items: center; text-align: center;
@@ -53,6 +58,7 @@
     .site-foot a:hover { color: var(--text); }
     @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
     @media (max-width: 480px) {
+        .fbk-open .t { display: none; }
         body { padding: 2rem 1rem 3rem; }
         h1 { font-size: 2rem; }
         h2 { font-size: 1.35rem; }
@@ -61,13 +67,17 @@
     @media (prefers-color-scheme: dark) {
         :root { --bg: #191919; --text: #ebebeb; --muted: #9b9b9b; --card: #202020; --line: rgba(255,255,255,.08); --off: #3d3d3d; color-scheme: dark; }
         .card { box-shadow: none; }
+        .fbk-open:hover { background: rgba(255,255,255,.07); }
     }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="q"><stop offset=".29" stop-color="#ef5b4a"/><stop offset=".29" style="stop-color:var(--off)"/></linearGradient></svg>
 <div class="container">
-    <h1>jackbuzzie</h1>
+    <header>
+        <h1>jackbuzzie</h1>
+        <div class="hdr-actions"><button class="fbk-open" id="fbkBtn" type="button" title="Send feedback" aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11.2 6.5L4 20l1.1-4.3A7.5 7.5 0 1 1 20 12.5z"/></svg><span class="t">Feedback</span></button></div>
+    </header>
     <main class="grid">
         <a href="https://make10game.com/" class="card">
             <div class="motif" aria-hidden="true"><div class="tiles"><span>1</span><span>2</span><span>3</span><span>4</span></div></div>
@@ -87,5 +97,6 @@
     </main>
     <footer class="site-foot"><a href="https://github.com/jackbuzzie" target="_blank" rel="noopener">GitHub</a> | <a href="https://www.linkedin.com/in/jack-buzacott/" target="_blank" rel="noopener">LinkedIn</a></footer>
 </div>
+<script src="/quizzes/site.js" defer></script>
 </body>
 </html>
