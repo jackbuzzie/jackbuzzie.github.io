@@ -72,10 +72,17 @@
   .full summary:hover { color: var(--text); }
   .link { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .link:hover { color: var(--text); }
+  .intro > .fine { list-style: none; width: fit-content; margin: 10px auto 0; padding: 0; font-size: .75rem; line-height: 1.6; color: var(--muted); font-weight: 500; text-align: left; }
+  .fine li::before { content: "\2022"; margin-right: 7px; }
+  .intro > .fine.line { text-align: center; }
+  .help { padding: 24px; width: 100%; max-width: 420px; }
+  .help h2 { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.04em; }
+  .help .steps { grid-template-columns: 1fr; gap: 8px; margin: 16px 0; }
+  .help .btn { width: 100%; padding: 12px; }
   @media (max-width: 600px) { .lookup { flex-direction: column; } }
   .err { margin-top: 12px; color: #c8392b; font-size: .88rem; font-weight: 600; }
   .err:empty { display: none; }
-  .intro > .why { margin-top: 14px; font-size: .8rem; color: var(--muted); font-weight: 500; line-height: 1.5; }
+  .intro > .why { margin-top: 14px; font-size: .88rem; color: var(--muted); font-weight: 500; line-height: 1.5; }
   @media (max-width: 720px) { .steps { grid-template-columns: 1fr; } }
 
   /* ---------- toolbar ---------- */
@@ -223,7 +230,8 @@
       <button class="btn primary" id="go" type="submit">Make my tier list</button>
     </form>
     <div class="err" id="err" role="alert"></div>
-    <p class="why"><span id="hint">Paste your Goodreads profile link or user ID.</span><br>Your profile must be public.<br>Shows up to 100 books.</p>
+    <p class="why"><span id="hint">Paste your Goodreads profile link or user ID.</span></p>
+    <p class="fine line">Public profiles only | Shows up to 100 books</p>
     <details class="full">
     <summary>Want every book, or to filter by date? Use your Goodreads export</summary>
     <ol class="steps">
@@ -291,6 +299,17 @@
   </div>
 </div>
 
+<div class="scrim" id="helpScrim" hidden>
+  <div class="card help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">How to set a username</h2>
+    <ol class="steps">
+      <li>Open your <a href="https://www.goodreads.com/user/edit" target="_blank" rel="noopener">Goodreads settings</a> while signed in.</li>
+      <li>Under <b>Profile information</b>, type a username in <b>Profile URL</b>.</li>
+      <li>Click <b>Save Profile Settings</b>, then type that username here.</li>
+    </ol>
+    <button class="btn primary" id="helpClose" type="button">Got it</button>
+  </div>
+</div>
 <div class="scrim" id="storyScrim" hidden>
   <div class="card story" role="dialog" aria-modal="true" aria-label="Your story image">
     <img id="storyImg" alt="Preview of your tier list as a story">
@@ -437,7 +456,12 @@
       return r.ok ? (await r.json()).id : undefined;
     } catch (e) { return undefined; }
   }
-  if (RESOLVER) { $('who').placeholder = 'Profile link or username'; $('hint').textContent = "Paste your Goodreads profile link, or type your username if you've set one (it's not the same as your name)."; }
+  if (RESOLVER) { $('who').placeholder = 'Profile link or username'; $('hint').innerHTML = 'Paste your Goodreads profile link, or type your username. <button type="button" class="link" id="userHelp">How to set a username</button>';
+    const closeHelp = () => { $('helpScrim').hidden = true; $('userHelp').focus(); };
+    $('userHelp').onclick = () => { $('helpScrim').hidden = false; $('helpClose').focus(); };
+    $('helpClose').onclick = closeHelp;
+    $('helpScrim').addEventListener('click', e => { if (e.target === $('helpScrim')) closeHelp(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('helpScrim').hidden) closeHelp(); }); }
   const profileId = s => (s.match(/^\s*(\d+)\s*$/) || s.match(/\/(?:user\/show|review\/list)\/(\d+)/) || [])[1];
   function setUrl() {
     try { const u = new URL(location.href); if (who) u.searchParams.set('user', who.id); else u.searchParams.delete('user'); history.replaceState(null, '', u); } catch (e) {}
