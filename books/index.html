@@ -740,18 +740,22 @@
 
   // 1080 x 1920 for stories: covers as big as will fit, clear of Instagram's own buttons at the top and bottom
   function drawStory(list, art) {
-    const rows = rowsFor(list).filter(r => r.books.length), W = 1080, H = 1920, M = 36, P = 16, LBL = 186, IN = 6, TOP = 250, END = 1610, HEAD = 124, FOOT = 56;
+    const rows = rowsFor(list).filter(r => r.books.length), W = 1080, H = 1920, M = 36, P = 16, LBL = 186, IN = 3, TOP = 250, END = 1610, HEAD = 124, FOOT = 56;
     const sx = M + P + LBL, sw = W - M - P - sx, room = END - TOP - HEAD - FOOT - 12;
-    const min = Math.min(76, Math.floor(room / rows.length) - 10), GAPY = 10;
-    const fit = bw => {
+    const GAPY = 6, most = Math.floor(room / rows.length) - GAPY;
+    const fit = (bw, min) => {
       const gap = bw < 30 ? 2 : 5, per = Math.floor((sw - 2 * IN + gap) / (bw + gap));
       const hs = rows.map(r => { const n = Math.ceil(r.books.length / per); return Math.max(min, n ? n * (bw * 1.5 + gap) - gap + 2 * IN : 0); });
       return { bw, gap, per, hs, sum: hs.reduce((a, b) => a + b + GAPY, 0) };
     };
-    let L; for (let bw = 170; bw >= 3; bw--) { L = fit(bw); if (L.sum <= room) break; }
+    // shorter rows leave space for a second line of covers in the full tiers, so use whichever gives the biggest covers
+    let L = null;
+    for (const min of [76, 66, 56, 46].map(m => Math.min(m, most))) {
+      for (let bw = 170; bw >= 3; bw--) { const f = fit(bw, min); if (f.sum <= room || bw === 3) { if (!L || f.bw > L.bw) L = f; break; } }
+    }
     const spare = Math.min(20, Math.max(0, (room - L.sum) / rows.length)), hs = L.hs.map(h => h + spare), bh = L.bw * 1.5;
     const cardH = L.sum + spare * rows.length + 12, off = Math.max(0, (END - TOP - HEAD - FOOT - cardH) / 2);
-    const p = painter(W, H, 1), { g, C } = p, x0 = M + P, s = Math.min(33, (min - 6) * 0.52);
+    const p = painter(W, H, 1), { g, C } = p, x0 = M + P, s = Math.min(33, (Math.min(...hs) - 6) * 0.52);
     p.text($('h1').textContent, M + 4, TOP + off + 54, F(800, 62), C('text'), W - 2 * M - 8);
     p.text(subText(), M + 4, TOP + off + 98, F(600, 28), C('muted'), W - 2 * M - 8);
     let y = TOP + off + HEAD; p.box(M, y, W - 2 * M, cardH, 22, C('card')); y += 6;
