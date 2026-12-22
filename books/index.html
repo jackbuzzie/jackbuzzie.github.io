@@ -114,13 +114,17 @@
   .saves { display: flex; gap: 8px; margin-left: auto; }
   .saves .btn:disabled { opacity: .55; cursor: default; }
   .story { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .story img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 176px); align-self: center; border-radius: 10px; border: 1px solid var(--line); }
+  .story img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 208px); align-self: center; border-radius: 10px; border: 1px solid var(--line); }
   .story .row { display: flex; gap: 8px; }
   .cond { display: flex; gap: 6px; align-items: center; justify-content: center; font-size: .85rem; font-weight: 600; color: var(--muted); cursor: pointer; }
   .cond input { accent-color: var(--star); }
   .cond[hidden] { display: none; }
+  .tip-ios { margin: 0; text-align: center; font-size: .8rem; font-weight: 500; color: var(--muted); }
+  .tip-ios[hidden] { display: none; }
   .story .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   .story .btn[hidden] { display: none; }
+  .story #storyShare { flex: 1 0 auto; white-space: nowrap; }
+  .story #storyShare[hidden] { display: none; }
   .story .btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .chips[hidden] { display: none; }
   .toolbar .chips[hidden] ~ .stats { order: -1; }
@@ -328,8 +332,9 @@
     <div class="row">
       <button class="btn" id="storyClose" type="button">Close</button>
       <button class="btn" id="storySave" type="button">Save</button>
-      <button class="btn primary" id="storyShare" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>Share</button>
+      <button class="btn primary" id="storyShare" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg><span id="shareLabel">Share</span></button>
     </div>
+    <p class="tip-ios" id="iosTip" hidden></p>
   </div>
 </div>
 
@@ -865,6 +870,9 @@
   }));
 
   // story preview: phones only open the share menu straight after a tap, so sharing gets its own button
+  // iPhone downloads land in Files; only the share menu's Save Image (or holding the picture) reaches Photos
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const HOLD = 'Hold the picture, then tap Save to Photos';
   let story = null, storyFrom = null;
   function setStory(blob) {
     if ($('storyImg').src) URL.revokeObjectURL($('storyImg').src);
@@ -875,7 +883,11 @@
     $('condWrap').hidden = !condense(rowsFor(list).filter(r => r.books.length)).some(r => r.mix); $('optCond').checked = opts.condense !== false;
     $('storyShare').hidden = !(navigator.canShare && navigator.canShare({ files: [story] }));
     $('storySave').classList.toggle('primary', $('storyShare').hidden);
-    $('storyScrim').hidden = false; $($('storyShare').hidden ? 'storySave' : 'storyShare').focus();
+    if (IOS) {
+      $('storySave').hidden = true; $('shareLabel').textContent = 'Save or share'; $('iosTip').hidden = false;
+      $('iosTip').textContent = $('storyShare').hidden ? HOLD : 'Tap Save Image to put it in your photos';
+    }
+    $('storyScrim').hidden = false; $(!$('storyShare').hidden ? 'storyShare' : IOS ? 'storyClose' : 'storySave').focus();
     if (window.gcEvent) gcEvent('Story');
     return true;   // the covers are kept until the preview closes, so the switch can redraw
   }));
@@ -886,7 +898,7 @@
   function closeStory() { $('storyScrim').hidden = true; URL.revokeObjectURL($('storyImg').src); $('storyImg').removeAttribute('src'); for (const im of storyFrom.art.values()) if (im) im.close(); story = storyFrom = null; $('storyBtn').focus(); }
   $('storyClose').onclick = closeStory;
   $('storySave').onclick = () => saveBlob(story, story.name);
-  $('storyShare').onclick = async () => { try { await navigator.share({ files: [story] }); } catch (e) { if (e.name !== 'AbortError' && story) saveBlob(story, story.name); } };
+  $('storyShare').onclick = async () => { try { await navigator.share({ files: [story] }); } catch (e) { if (e.name === 'AbortError' || !story) return; if (IOS) $('iosTip').textContent = HOLD; else saveBlob(story, story.name); } };
   $('storyScrim').addEventListener('click', e => { if (e.target === $('storyScrim')) closeStory(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('storyScrim').hidden) closeStory(); });
   /* ---------- tooltip ---------- */
