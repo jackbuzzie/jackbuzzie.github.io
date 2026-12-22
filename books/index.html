@@ -806,54 +806,49 @@
     return out;
   }
 
-  // 1080 x 1920 for stories, clear of Instagram's own buttons at the top and bottom.
-  // Short tiers share a band, and a band can be several covers deep, so the covers come out as big as will fit.
+  // 1080 x 1920 for stories: covers as big as will fit. TOP and END stay clear of what Instagram draws over a story:
+  // the progress bar and account name above, the caption and (on shorter phones) the reply bar below
   function drawStory(list, art) {
-    const full = rowsFor(list).filter(r => r.books.length), rows = opts.condense === false ? full : condense(full);
-    const W = 1080, H = 1920, M = 28, TOP = 200, END = 1700, HEAD = 122, FOOT = 50, SEP = 10, PAD = 10, GAP = 5;
-    const wide = W - 2 * M, room = END - TOP - HEAD - FOOT, p = painter(W, H, 1), { g, C } = p;
-    const capF = bw => Math.min(24, bw * 0.4), line = (r, bw) => bw * 1.5 + (r.mix ? capF(bw) + 5 : 0);   // a condensed tier has a rating under each cover
-    const name = r => r.mix ? `${fmt(r.from)} to ${fmt(r.to)}` : r.t === 0 ? 'Unrated' : fmt(r.t), count = r => r.mix ? ' | 1 each' : ` | ${r.books.length}`;
-    const plan = (bw, s) => {
-      const lab = rows.map(r => { g.font = F(800, s * 0.95); const w = g.measureText(name(r)).width; g.font = F(700, s * 0.95); return w + g.measureText(count(r)).width + (r.t > 0 ? 5 * (s + 1) + 8 : 0); });
-      const best = Array(rows.length + 1).fill(null); best[rows.length] = { h: -SEP, gaps: 0 };
-      for (let i = rows.length - 1; i >= 0; i--) for (let deep = 1; deep <= rows[i].books.length; deep++) {
-        const segs = []; let x = -SEP, tall = 0;
-        for (let j = i; j < rows.length; j++) {
-          const r = rows[j], n = r.books.length, w = Math.max(lab[j], Math.ceil(n / deep) * (bw + GAP) - GAP) + 2 * PAD, cols = Math.floor((w - 2 * PAD + GAP) / (bw + GAP) + 1e-6);
-          if ((x += w + SEP) > wide) break;
-          tall = Math.max(tall, Math.ceil(n / cols) * (line(r, bw) + GAP) - GAP); segs.push({ r, cols, w });
-          const bandH = 2 * PAD + s + 10 + tall, h = bandH + SEP + best[j + 1].h, spare = wide - x, gaps = spare * spare + best[j + 1].gaps;
-          if (!best[i] || h < best[i].h - 0.5 || (h < best[i].h + 0.5 && gaps < best[i].gaps)) best[i] = { h, gaps, bandH, segs: [...segs], spare, next: j + 1 };   // same height: the fuller bands win
-        }
-        if (!best[i] && deep === rows[i].books.length) return null;
-      }
-      return best;
+    const full = rowsFor(list).filter(r => r.books.length), rows = opts.condense === false ? full : condense(full), W = 1080, H = 1920, M = 28, P = 14, LBL = 184, IN = 3, TOP = 190, END = 1720, HEAD = 120, FOOT = 52;
+    const sx = M + P + LBL, sw = W - M - P - sx, room = END - TOP - HEAD - FOOT - 12;
+    const GAPY = 6, most = Math.floor(room / rows.length) - GAPY;
+    const capF = bw => Math.min(22, bw * 0.4), line = (r, bw) => bw * 1.5 + (r.mix ? capF(bw) + 5 : 0);   // a condensed row has a rating under each cover
+    const fit = (bw, min) => {
+      const gap = bw < 30 ? 2 : 5, per = Math.floor((sw - 2 * IN + gap) / (bw + gap));
+      const hs = rows.map(r => { const n = Math.ceil(r.books.length / per); return Math.max(min, n ? n * (line(r, bw) + gap) - gap + 2 * IN : 0); });
+      return { bw, gap, per, hs, sum: hs.reduce((a, b) => a + b + GAPY, 0) };
     };
-    let L = null, bw, s;
-    for (s of [26, 21, 16]) { for (bw = 220; bw >= 4; bw--) { L = plan(bw, s); if (L && L[0].h <= room) break; L = null; } if (L && bw >= 24) break; }
-    const bands = []; for (let i = 0; L && i < rows.length; i = L[i].next) bands.push(L[i]);
-    const loose = Math.min(16, (room - L[0].h) / bands.length), off = Math.max(0, (room - L[0].h - loose * (bands.length - 1)) / 2);
-    p.text($('h1').textContent, M + 4, TOP + off + 54, F(800, 62), C('text'), wide - 8);
-    p.text(subText(), M + 4, TOP + off + 98, F(600, 28), C('muted'), wide - 8);
-    let y = TOP + off + HEAD;
-    for (const b of bands) {
-      let x = M;
-      for (const { r, cols, w } of b.segs) {
-        const sw = w + b.spare / b.segs.length, base = y + PAD + s * 0.86; let lx = x + PAD;
-        p.box(x, y, sw, b.bandH, 14, C('card'));
-        if (r.t > 0) { p.stars(r.t, lx, y + PAD, s); lx += 5 * (s + 1) + 8; }
-        lx += p.text(name(r), lx, base, F(800, s * 0.95), C('text')); p.text(count(r), lx, base, F(700, s * 0.95), C('muted'));
-        r.books.forEach((bk, i) => {
-          const cx = x + PAD + (i % cols) * (bw + GAP), cy = y + PAD + s + 10 + Math.floor(i / cols) * (line(r, bw) + GAP);
-          p.cover(bk, art.get(bk), cx, cy, bw, bw * 1.5);
-          if (r.mix) { g.textAlign = 'center'; p.text(fmt(rated(bk)), cx + bw / 2, cy + bw * 1.5 + capF(bw) + 1, F(800, capF(bw)), C('text')); g.textAlign = 'left'; }
-        });
-        x += sw + SEP;
-      }
-      y += b.bandH + SEP + loose;
+    // shorter rows leave space for a second line of covers in the full tiers, so use whichever gives the biggest covers
+    let L = null;
+    for (const min of [76, 66, 56, 46].map(m => Math.min(m, most))) {
+      for (let bw = 170; bw >= 3; bw--) { const f = fit(bw, min); if (f.sum <= room || bw === 3) { if (!L || f.bw > L.bw) L = f; break; } }
     }
-    g.textAlign = 'center'; p.text('jackbuzzie.com/books', W / 2, y - SEP - loose + 40, F(700, 26), C('muted'));
+    const spare = Math.min(20, Math.max(0, (room - L.sum) / rows.length)), hs = L.hs.map(h => h + spare), bh = L.bw * 1.5;
+    const cardH = L.sum + spare * rows.length + 12, off = Math.max(0, (END - TOP - HEAD - FOOT - cardH) / 2);
+    const p = painter(W, H, 1), { g, C } = p, x0 = M + P, s = Math.min(33, (Math.min(...hs) - 6) * 0.52);
+    p.text($('h1').textContent, M + 4, TOP + off + 54, F(800, 62), C('text'), W - 2 * M - 8);
+    p.text(subText(), M + 4, TOP + off + 98, F(600, 28), C('muted'), W - 2 * M - 8);
+    let y = TOP + off + HEAD; p.box(M, y, W - 2 * M, cardH, 22, C('card')); y += 6;
+    rows.forEach((r, ri) => {
+      const h = hs[ri], fs = s * 0.72, ly = y + GAPY / 2 + (h - s - fs - 4) / 2;
+      if (r.mix) {
+        p.text(`${fmt(r.from)} to ${fmt(r.to)}`, x0 + 2, ly + s * 0.85, F(800, s * 0.9), C('text'), LBL - 12);
+        p.text('1 book each', x0 + 2, ly + s + fs + 1, F(700, fs), C('muted'), LBL - 12);
+      } else {
+        p.stars(r.t, x0, ly, s);
+        const nw = p.text(r.t === 0 ? 'Unrated' : fmt(r.t), x0 + 2, ly + s + fs + 1, F(800, fs), C('text'));
+        p.text(` | ${r.books.length}`, x0 + 2 + nw, ly + s + fs + 1, F(700, fs), C('muted'));
+      }
+      p.box(sx, y + GAPY / 2, sw, h, 6, C('row'));
+      const lines = Math.ceil(r.books.length / L.per), lh = line(r, L.bw), oy = (h - (lines * (lh + L.gap) - L.gap)) / 2;
+      r.books.forEach((b, i) => {
+        const x = sx + IN + (i % L.per) * (L.bw + L.gap), cy = y + GAPY / 2 + oy + Math.floor(i / L.per) * (lh + L.gap);
+        p.cover(b, art.get(b), x, cy, L.bw, bh);
+        if (r.mix) { g.textAlign = 'center'; p.text(fmt(rated(b)), x + L.bw / 2, cy + bh + capF(L.bw) + 1, F(800, capF(L.bw)), C('text')); g.textAlign = 'left'; }
+      });
+      y += h + GAPY;
+    });
+    g.textAlign = 'center'; p.text('jackbuzzie.com/books', W / 2, y + 6 + 40, F(700, 26), C('muted'));
     return p.blob();
   }
   const fileName = extra => ([$('h1').textContent, !who && filter.kind !== 'all' ? periodText() : '', extra].join(' ').normalize('NFKD').replace(/['’\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'tier-list') + '.png';
