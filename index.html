@@ -40,7 +40,6 @@
     .card:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
     .motif { height: 78px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
     h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.045em; line-height: 1.1; margin-bottom: 8px; }
-    .card p { font-size: .9rem; line-height: 1.5; color: var(--muted); max-width: 44ch; font-weight: 500; }
     .tiles { display: flex; gap: 8px; }
     .tiles span {
         position: relative; overflow: hidden; width: 42px; height: 52px; border-radius: 10px; background: #fff; color: #1a1a1a;
@@ -61,7 +60,6 @@
         .motif { height: 104px; margin-bottom: 24px; }
         .motif > div { zoom: 1.5; }
         h2 { font-size: 2rem; margin-bottom: 10px; }
-        .card p { font-size: 1.05rem; }
     }
     @media (max-width: 480px) {
         .fbk-open .t { display: none; }
@@ -74,6 +72,34 @@
         :root { --bg: #191919; --text: #ebebeb; --muted: #9b9b9b; --card: #202020; --line: rgba(255,255,255,.08); --off: #3d3d3d; color-scheme: dark; }
         .card { box-shadow: none; }
         .fbk-open:hover { background: rgba(255,255,255,.07); }
+    }
+    /* the three cards share whatever height the screen has, so the page fits without scrolling */
+    body { padding: 0 2rem; }
+    .container { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding: 28px 0 22px; }
+    header { margin-bottom: 18px; }
+    .grid { flex: 1; gap: 14px; grid-auto-rows: minmax(min-content, 1fr); max-height: 516px; }
+    .card { padding: 14px 20px; justify-content: center; }
+    .motif { height: 58px; margin-bottom: 10px; }
+    .motif > div { zoom: 1.1; }
+    h2 { font-size: 1.5rem; margin-bottom: 0; }
+    .site-foot { margin-top: 18px; }
+    @media (min-width: 761px) and (min-height: 800px) {
+        .container { padding: 48px 0 36px; }
+        .grid { gap: 18px; }
+        .motif { height: 78px; margin-bottom: 14px; }
+        .motif > div { zoom: 1.4; }
+        h2 { font-size: 1.8rem; }
+    }
+    @media (max-width: 480px) {
+        body { padding: 0 1rem; }
+        .container { padding: 14px 0; }
+        header { margin-bottom: 10px; }
+        .grid { gap: 10px; max-height: 410px; }
+        .card { padding: 10px 14px; }
+        .motif { height: 46px; margin-bottom: 7px; }
+        .motif > div { zoom: .88; }
+        h2 { font-size: 1.3rem; }
+        .site-foot { margin-top: 12px; font-size: .8rem; }
     }
 </style>
 </head>
@@ -88,17 +114,14 @@
         <a href="https://make10game.com/" class="card">
             <div class="motif" aria-hidden="true"><div class="tiles"><span>1</span><span>2</span><span>3</span><span>4</span></div></div>
             <h2>make10</h2>
-            <p>Use all four digits to make 10. New daily puzzle, or play unlimited.</p>
         </a>
         <a href="/quizzes/" class="card">
             <div class="motif" aria-hidden="true"><div class="rounds"><i style="background:#F6891F">T</i><i style="background:#3f7894"><svg viewBox="0 0 24 24"><path d="M3 18l6-10 4 6 2-3 6 7z"/></svg></i><i style="background:#2b8fa3"><svg viewBox="0 0 24 24"><path d="M3 8q2.25-3 4.5 0t4.5 0 4.5 0 4.5 0M3 13q2.25-3 4.5 0t4.5 0 4.5 0 4.5 0M3 18q2.25-3 4.5 0t4.5 0 4.5 0 4.5 0"/></svg></i><i style="background:#9c80a6"><svg viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg></i></div></div>
             <h2>Quizzes</h2>
-            <p>Name every train station, beach, mountain suburb or album track.</p>
         </a>
         <a href="/books/" class="card">
             <div class="motif" aria-hidden="true"><div class="stars"><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.4 3.6 1.5-7.1L1.7 9.2l7.2-.8z" fill="#ef5b4a"/></svg><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.4 3.6 1.5-7.1L1.7 9.2l7.2-.8z" fill="#ef5b4a"/></svg><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.4 3.6 1.5-7.1L1.7 9.2l7.2-.8z" fill="#ef5b4a"/></svg><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.4 3.6 1.5-7.1L1.7 9.2l7.2-.8z" fill="#ef5b4a"/></svg><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.4 3.6 1.5-7.1L1.7 9.2l7.2-.8z" fill="url(#q)"/></svg></div></div>
             <h2>Book Tiers</h2>
-            <p>Turn your Goodreads ratings into a tier list.</p>
         </a>
     </main>
     <footer class="site-foot"><a href="https://github.com/jackbuzzie" target="_blank" rel="noopener">GitHub</a> | <a href="https://www.linkedin.com/in/jack-buzacott/" target="_blank" rel="noopener">LinkedIn</a></footer>
