@@ -189,6 +189,7 @@
   <header>
     <h1 id="h1">jackbuzzie's book tiers</h1>
     <div class="hdr-actions">
+      <button class="ghost" id="fbkBtn" type="button" title="Send feedback" aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11.2 6.5L4 20l1.1-4.3A7.5 7.5 0 1 1 20 12.5z"/></svg><span class="t">Feedback</span></button>
       <button class="ghost" id="newBtn" type="button" hidden title="Make another tier list" aria-label="Make another tier list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg><span class="t">New list</span></button>
     </div>
   </header>
@@ -237,7 +238,7 @@
     <div class="card tiers" id="tiers"></div>
   </section>
 
-  <footer class="site-foot"><a href="https://jackbuzzie.com/">jackbuzzie.com</a> | <a href="https://github.com/jackbuzzie" target="_blank" rel="noopener">GitHub</a></footer>
+  <footer class="site-foot"><a href="/">jackbuzzie.com</a> | <a href="https://github.com/jackbuzzie" target="_blank" rel="noopener">GitHub</a> | <a href="https://www.linkedin.com/in/jack-buzacott/" target="_blank" rel="noopener">LinkedIn</a></footer>
 </div>
 
 <div class="tip" id="tip" hidden></div>
@@ -695,5 +696,6 @@
   if (asked) { $('who').value = asked; lookup(asked, !$('listView').hidden); }
 })();
 </script>
+<script src="/quizzes/site.js" data-accent="#ef5b4a" defer></script>
 </body>
 </html>
