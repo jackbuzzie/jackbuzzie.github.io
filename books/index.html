@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>jackbuzzie's book tiers</title>
+<meta name="description" content="Turn your Goodreads library into a star-rating tier list, in quarter stars.">
+<link rel="canonical" href="https://jackbuzzie.com/books/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="jackbuzzie's book tiers">
+<meta property="og:description" content="Turn your Goodreads library into a star-rating tier list, in quarter stars.">
+<meta property="og:url" content="https://jackbuzzie.com/books/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ef5b4a' d='M12 1.8l3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.4 3.6 1.5-7.1L1.7 9.2l7.2-.8z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --text: #1a1a1a;
+    --muted: #5f666d;
+    --card: #ffffff;
+    --line: rgba(0,0,0,.07);
+    --star: #ef5b4a;
+    --star-off: #d9dadc;
+    --row: #f4f3ef;
+    --chip: rgba(0,0,0,.05);
+    --chip-on: #1a1a1a;
+    --chip-on-text: #fff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; padding: 3.5rem 2rem 4rem;
+  }
+  .container { max-width: 1000px; margin: 0 auto; }
+  header { margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  header h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.035em; }
+  .hdr-actions { display: flex; gap: 4px; }
+  .ghost { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .85rem; font-weight: 600; color: var(--muted); background: none; border: none; border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+  .ghost:hover { color: var(--text); background: rgba(0,0,0,.05); }
+  .ghost svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ghost[hidden] { display: none; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 6px 24px rgba(0,0,0,.04); }
+
+  /* ---------- import ---------- */
+  .intro { padding: 30px 28px 28px; text-align: center; }
+  .intro .motif { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; }
+  .intro h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.045em; margin-bottom: 8px; }
+  .intro > p { font-size: .95rem; line-height: 1.55; color: var(--muted); font-weight: 500; max-width: 52ch; margin: 0 auto; }
+  .steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin: 24px 0 22px; text-align: left; counter-reset: s; }
+  .steps li { counter-increment: s; background: var(--bg); border-radius: 14px; padding: 14px 14px 14px 46px; position: relative; font-size: .88rem; line-height: 1.5; font-weight: 500; color: var(--muted); }
+  .steps li::before { content: counter(s); position: absolute; left: 14px; top: 13px; width: 22px; height: 22px; border-radius: 50%; background: var(--star); color: #fff; font-weight: 800; font-size: .78rem; display: flex; align-items: center; justify-content: center; }
+  .steps b { color: var(--text); font-weight: 700; }
+  .steps a { color: var(--text); font-weight: 700; text-underline-offset: 3px; }
+  .drop { display: block; border: 2px dashed rgba(0,0,0,.14); border-radius: 16px; padding: 26px 16px; cursor: pointer; transition: border-color .15s, background .15s; }
+  .drop:hover, .drop.over { border-color: var(--star); background: rgba(239,91,74,.05); }
+  .drop strong { display: block; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em; }
+  .drop span { display: block; margin-top: 4px; font-size: .85rem; color: var(--muted); font-weight: 500; }
+  .drop input { display: none; }
+  .lookup { display: flex; gap: 8px; max-width: 560px; margin: 22px auto 0; }
+  .lookup input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; font-weight: 600; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .lookup input:focus { outline: 2px solid var(--star); outline-offset: 1px; }
+  .lookup .btn { border-radius: 12px; padding: 12px 18px; white-space: nowrap; }
+  .lookup .btn:disabled { opacity: .55; cursor: wait; }
+  .err a { color: inherit; }
+  .full { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px; }
+  .full summary { cursor: pointer; font-size: .88rem; font-weight: 700; color: var(--muted); }
+  .full summary:hover { color: var(--text); }
+  @media (max-width: 600px) { .lookup { flex-direction: column; } }
+  .err { margin-top: 12px; color: #c8392b; font-size: .88rem; font-weight: 600; }
+  .err:empty { display: none; }
+  .intro > .why { margin-top: 14px; font-size: .8rem; color: var(--muted); font-weight: 500; line-height: 1.5; }
+  @media (max-width: 720px) { .steps { grid-template-columns: 1fr; } }
+
+  /* ---------- toolbar ---------- */
+  .toolbar { padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+  .chip { font: inherit; font-size: .82rem; font-weight: 700; border: none; border-radius: 999px; padding: 7px 13px; background: var(--chip); color: var(--text); cursor: pointer; white-space: nowrap; }
+  .chip:hover { background: rgba(0,0,0,.09); }
+  .chip.on { background: var(--chip-on); color: var(--chip-on-text); }
+  .range { display: flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 600; color: var(--muted); }
+  .range[hidden] { display: none; }
+  .range input { font: inherit; font-size: .82rem; font-weight: 600; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
+  .stats { font-size: .85rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .stats b { color: var(--text); font-weight: 800; }
+  .opts { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; width: 100%; border-top: 1px solid var(--line); padding-top: 10px; font-size: .8rem; font-weight: 600; color: var(--muted); }
+  .opts label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .opts input { accent-color: var(--star); }
+  .opts .sp { flex: 1; }
+  .chips[hidden] { display: none; }
+  .toolbar .chips[hidden] ~ .stats { order: -1; }
+
+  /* ---------- tiers ---------- */
+  .tiers { padding: 6px 16px; }
+  .tier { display: grid; grid-template-columns: 128px minmax(0,1fr); gap: 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .tier:last-child { border-bottom: none; }
+  .tier-label { display: flex; flex-direction: column; gap: 3px; }
+  .tier-label .num { font-size: .75rem; font-weight: 700; color: var(--muted); padding-left: 1px; }
+  .tier-label .num b { color: var(--text); font-weight: 800; }
+  .books { background: var(--row); border-radius: 4px; min-height: 66px; padding: 6px; display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start; transition: background .12s, box-shadow .12s; }
+  .books.over { box-shadow: inset 0 0 0 2px var(--star); background: rgba(239,91,74,.08); }
+  .tier.empty .books { min-height: 34px; }
+  .tier.minor .tier-label { opacity: .9; }
+
+  .stars { display: inline-flex; gap: 1px; }
+  .star { position: relative; width: 22px; height: 22px; }
+  .star svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .star .off { fill: var(--star-off); }
+  .star .on { fill: var(--star); }
+  .star .clip { position: absolute; inset: 0; overflow: hidden; }
+  .star .clip svg { width: 22px; height: 22px; }
+  .tier .star { width: 22px; height: 22px; }
+  .tier.minor .star { width: 19px; height: 19px; }
+  .tier.minor .star .clip svg { width: 19px; height: 19px; }
+
+  .book { position: relative; width: 44px; height: 66px; border-radius: 2px; overflow: hidden; cursor: pointer; flex: none; background: #ddd; box-shadow: 0 1px 2px rgba(0,0,0,.18); transition: transform .12s, box-shadow .12s; border: none; padding: 0; font: inherit; }
+  .book:hover, .book:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,.18); outline: none; }
+  .book img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .book .ph { position: absolute; inset: 0; display: flex; align-items: safe flex-end; padding: 4px 3px; color: #fff; font-size: 7px; font-weight: 700; line-height: 1.15; text-align: left; overflow: hidden; word-break: break-word; }
+  .book .ph::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: rgba(255,255,255,.35); }
+  .book.dragging { opacity: .35; }
+  .book .q { position: absolute; right: 2px; top: 2px; background: var(--star); color: #fff; font-size: 8px; font-weight: 800; border-radius: 4px; padding: 1px 3px; line-height: 1.2; }
+  body.big .book { width: 58px; height: 88px; }
+  body.big .books { min-height: 88px; }
+  body.big .book .ph { font-size: 8.5px; }
+
+  .empty-note { padding: 28px; text-align: center; font-size: .9rem; font-weight: 600; color: var(--muted); }
+
+  /* ---------- tooltip + editor ---------- */
+  .tip { position: fixed; z-index: 20; pointer-events: none; background: var(--text); color: var(--bg); border-radius: 10px; padding: 8px 10px; font-size: .78rem; font-weight: 600; line-height: 1.4; max-width: 240px; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+  .tip small { display: block; opacity: .7; font-weight: 500; }
+  .tip[hidden] { display: none; }
+
+  .scrim { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .scrim[hidden] { display: none; }
+  .editor { width: 100%; max-width: 400px; padding: 22px; display: grid; grid-template-columns: 92px minmax(0,1fr); gap: 18px; position: relative; }
+  .editor .cov { width: 92px; height: 140px; }
+  .editor .cov .book { width: 92px; height: 140px; cursor: default; transform: none; }
+  .editor .cov .book .ph { font-size: 11px; }
+  .editor h3 { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
+  .editor .by { font-size: .85rem; color: var(--muted); font-weight: 600; margin-top: 3px; }
+  .editor .meta { font-size: .78rem; color: var(--muted); font-weight: 500; margin-top: 8px; line-height: 1.5; }
+  .editor .rate { grid-column: 1 / -1; }
+  .editor .big-stars { display: flex; gap: 4px; justify-content: center; touch-action: none; cursor: pointer; user-select: none; }
+  .editor .big-stars .star { width: 40px; height: 40px; }
+  .editor .big-stars .star .clip svg { width: 40px; height: 40px; }
+  .editor .val { text-align: center; margin-top: 8px; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.04em; }
+  .editor .val small { font-size: .8rem; font-weight: 600; color: var(--muted); letter-spacing: 0; display: block; }
+  .steppers { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+  .btn { font: inherit; font-size: .85rem; font-weight: 700; border: none; border-radius: 10px; padding: 9px 14px; background: var(--chip); color: var(--text); cursor: pointer; }
+  .btn:hover { background: rgba(0,0,0,.09); }
+  .btn.primary { background: var(--chip-on); color: var(--chip-on-text); }
+  .btn.primary:hover { opacity: .88; }
+  .editor .actions { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; }
+  .editor .x { position: absolute; right: 10px; top: 8px; }
+  .editor a.gr { color: inherit; font-weight: 700; text-underline-offset: 3px; }
+
+  .site-foot { margin-top: 2.5rem; text-align: center; font-size: .85rem; font-weight: 600; color: var(--muted); }
+  .site-foot a { color: inherit; text-decoration: none; }
+  .site-foot a:hover { color: var(--text); }
+
+  @media (max-width: 600px) {
+    body { padding: 2rem 1rem 3rem; }
+    header h1 { font-size: 2rem; }
+    .ghost .t { display: none; }
+    .tier { grid-template-columns: 1fr; gap: 6px; }
+    .tier-label { flex-direction: row; align-items: center; gap: 8px; }
+    .tiers { padding: 4px 12px; }
+    .book { width: 40px; height: 60px; }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #191919; --text: #ebebeb; --muted: #9b9b9b; --card: #202020; --line: rgba(255,255,255,.08); --row: #262626; --star-off: #3d3d3d; --chip: rgba(255,255,255,.07); --chip-on: #ebebeb; --chip-on-text: #191919; color-scheme: dark; }
+    .card { box-shadow: none; }
+    .ghost:hover, .chip:hover, .btn:hover { background: rgba(255,255,255,.1); }
+    .drop { border-color: rgba(255,255,255,.16); }
+    .book { box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+    .scrim { background: rgba(0,0,0,.6); }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="s" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.6l-6.4 3.6 1.5-7.1L1.7 9.2l7.2-.8z"/></symbol>
+</svg>
+
+<div class="container">
+  <header>
+    <h1 id="h1">jackbuzzie's book tiers</h1>
+    <div class="hdr-actions">
+      <button class="ghost" id="newBtn" type="button" hidden title="Make another tier list" aria-label="Make another tier list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg><span class="t">New list</span></button>
+    </div>
+  </header>
+
+  <!-- import -->
+  <section class="card intro" id="importView">
+    <div class="motif" aria-hidden="true" id="introStars"></div>
+    <h2>Your Goodreads library, as a tier list</h2>
+    <p>The books you've read, grouped by rating, down to the quarter star.</p>
+    <form class="lookup" id="lookup" novalidate>
+      <input type="text" id="who" placeholder="goodreads.com/user/show/12345678" aria-label="Goodreads username, profile link or user ID" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="btn primary" id="go" type="submit">Make my tier list</button>
+    </form>
+    <div class="err" id="err" role="alert"></div>
+    <p class="why"><span id="hint">Paste your Goodreads profile link or user ID.</span> Your profile needs to be public.<br>Shows the 100 books you added most recently.</p>
+    <details class="full">
+    <summary>Want every book, or to filter by date? Use your Goodreads export</summary>
+    <ol class="steps">
+      <li>Open <a href="https://www.goodreads.com/review/import" target="_blank" rel="noopener">goodreads.com/review/import</a> while signed in.</li>
+      <li>Click <b>Export Library</b>, wait a moment, then download the <b>.csv</b> file.</li>
+      <li>Drop it below. It stays in your browser; only titles, authors and ISBNs go to Open Library, to find covers.</li>
+    </ol>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".csv,text/csv">
+      <strong>Drop goodreads_library_export.csv here</strong>
+      <span>or click to choose the file</span>
+    </label>
+    </details>
+  </section>
+
+  <!-- tier list -->
+  <section id="listView" hidden>
+    <div class="card toolbar">
+      <div class="chips" id="chips"></div>
+      <div class="range" id="range" hidden>
+        <input type="date" id="from" aria-label="From"> to <input type="date" id="to" aria-label="To">
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="opts">
+        <label><input type="checkbox" id="optEmpty"> Show empty tiers</label>
+        <label><input type="checkbox" id="optBig"> Bigger covers</label>
+        <span class="sp"></span>
+        <span id="undated"></span>
+      </div>
+    </div>
+    <div class="card tiers" id="tiers"></div>
+  </section>
+
+  <footer class="site-foot"><a href="https://jackbuzzie.com/">jackbuzzie.com</a> | <a href="https://github.com/jackbuzzie" target="_blank" rel="noopener">GitHub</a></footer>
+</div>
+
+<div class="tip" id="tip" hidden></div>
+
+<div class="scrim" id="scrim" hidden>
+  <div class="card editor" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+    <button class="ghost x" id="edClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="cov" id="edCover"></div>
+    <div>
+      <h3 id="edTitle"></h3>
+      <div class="by" id="edBy"></div>
+      <div class="meta" id="edMeta"></div>
+    </div>
+    <div class="rate">
+      <div class="big-stars" id="edStars" aria-hidden="true"></div>
+      <div class="val" id="edVal"></div>
+      <div class="steppers">
+        <button class="btn" id="edMinus" type="button" aria-label="Quarter star less">− ¼</button>
+        <button class="btn" id="edPlus" type="button" aria-label="Quarter star more">+ ¼</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="edReset" type="button">Reset to original</button>
+      <button class="btn primary" id="edDone" type="button">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem('bookTiers.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('bookTiers.' + k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem('bookTiers.' + k); } catch (e) {} }
+  };
+
+  /* ---------- stars ---------- */
+  const starSvg = cls => `<svg class="${cls}"><use href="#s"/></svg>`;
+  function starsHTML(value) {
+    let h = '<span class="stars">';
+    for (let i = 0; i < 5; i++) {
+      const f = Math.max(0, Math.min(1, value - i));
+      // a quarter-star visually: fill the matching share of the star's drawn width (≈ 8%..92% of the box)
+      const pct = f === 0 ? 0 : f === 1 ? 100 : 8 + f * 84;
+      h += `<span class="star">${starSvg('off')}<span class="clip" style="width:${pct}%">${starSvg('on')}</span></span>`;
+    }
+    return h + '</span>';
+  }
+  $('introStars').innerHTML = starsHTML(4.25);
+
+  /* ---------- CSV ---------- */
+  function parseCSV(text) {
+    const rows = []; let row = [], f = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+        else f += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(f); f = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(f); rows.push(row); row = []; f = '';
+      } else f += c;
+    }
+    if (f || row.length) { row.push(f); rows.push(row); }
+    return rows;
+  }
+  const clean = s => (s || '').replace(/^="?|"$/g, '').trim();   // ISBNs come as ="0123..."
+  function parseDate(s) {
+    s = (s || '').trim(); if (!s) return null;
+    const m = s.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+    if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+    const d = new Date(s); return isNaN(d) ? null : d.toISOString().slice(0, 10);
+  }
+
+  // "My Rating" can be fractional (quarter stars since October 2026); 0 or blank means unrated
+  function parseRating(s) {
+    const v = parseFloat((s || '').replace(',', '.'));
+    return v > 0 ? Math.min(5, Math.max(0.25, Math.round(v * 4) / 4)) : 0;
+  }
+  function importCSV(text) {
+    const rows = parseCSV(text.replace(/^\uFEFF/, ''));
+    if (rows.length < 2) throw new Error('That file looks empty.');
+    const H = rows[0].map(h => h.trim().toLowerCase());
+    const col = name => H.indexOf(name);
+    const need = ['title', 'my rating'];
+    if (need.some(n => col(n) < 0)) throw new Error("That doesn't look like a Goodreads export. Look for goodreads_library_export.csv.");
+    const C = n => col(n);
+    const books = [];
+    for (const r of rows.slice(1)) {
+      if (r.length < 3) continue;
+      const g = n => C(n) >= 0 ? (r[C(n)] || '').trim() : '';
+      const shelf = g('exclusive shelf').toLowerCase();
+      if (shelf && shelf !== 'read') continue;
+      const rating = parseRating(g('my rating'));
+      books.push({
+        id: g('book id') || g('title') + '|' + g('author'),
+        title: g('title'),
+        author: g('author'),
+        isbn: clean(g('isbn13')) || clean(g('isbn')),
+        rating,
+        read: parseDate(g('date read')),
+        added: parseDate(g('date added')),
+        pages: g('number of pages'),
+        year: g('original publication year') || g('year published'),
+      });
+    }
+    if (!books.length) throw new Error('No books on your "read" shelf in that file.');
+    return books;
+  }
+
+  /* ---------- state ---------- */
+  let books = LS.get('books2', null);
+  let who = LS.get('who', null);   // { id, name } when the list came from a profile, null for an export
+  const overrides = LS.get('overrides', {});
+  let filter = LS.get('filter', { kind: 'all' });
+  const rated = b => overrides[b.id] ?? b.rating;
+  const when = b => b.read || b.added;
+
+  /* ---------- import UI ---------- */
+  const drop = $('drop');
+  function handleFile(file) {
+    if (!file) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      try {
+        books = importCSV(fr.result);
+        LS.set('books2', books); who = null; LS.set('who', who); setUrl();
+        filter = { kind: 'all' }; LS.set('filter', filter);
+        $('err').textContent = '';
+        show();
+      } catch (e) { $('err').textContent = e.message; }
+    };
+    fr.onerror = () => { $('err').textContent = "Couldn't read that file."; };
+    fr.readAsText(file);
+  }
+  $('file').addEventListener('change', e => handleFile(e.target.files[0]));
+  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
+  $('newBtn').addEventListener('click', () => { $('listView').hidden = true; $('importView').hidden = false; $('newBtn').hidden = true; $('file').value = ''; });
+
+  /* ---------- profile lookup ----------
+     Goodreads' embeddable shelf widget is public: the 100 latest additions to "read", with quarter stars and covers
+     but no dates. Its script runs in a sandboxed frame, which hands back only the markup. */
+  // Address of the username helper (worker.js). If it's empty or the helper is down, usernames get a manual step instead.
+  const RESOLVER = 'https://books-api.jackbuzzie.com/';
+  async function resolveName(name) {   // -> id, null if there's no such user, undefined if we couldn't ask
+    if (!RESOLVER) return undefined;
+    try {
+      const r = await fetch(RESOLVER + '?name=' + encodeURIComponent(name), { signal: AbortSignal.timeout(10000) });
+      if (r.status === 404) return null;
+      return r.ok ? (await r.json()).id : undefined;
+    } catch (e) { return undefined; }
+  }
+  if (RESOLVER) { $('who').placeholder = 'Username or profile link'; $('hint').textContent = 'Type your Goodreads username, or paste your profile link.'; }
+  const profileId = s => (s.match(/^\s*(\d+)\s*$/) || s.match(/\/(?:user\/show|review\/list)\/(\d+)/) || [])[1];
+  function setUrl() {
+    try { const u = new URL(location.href); if (who) u.searchParams.set('user', who.id); else u.searchParams.delete('user'); history.replaceState(null, '', u); } catch (e) {}
+  }
+  function fetchWidget(id) {
+    return new Promise((res, rej) => {
+      const fr = document.createElement('iframe');
+      fr.setAttribute('sandbox', 'allow-scripts'); fr.hidden = true;
+      const end = (fn, v) => { clearTimeout(timer); removeEventListener('message', got); fr.remove(); fn(v); };
+      const got = e => { if (e.source === fr.contentWindow) typeof e.data === 'string' && e.data ? end(res, e.data) : end(rej, new Error('empty')); };
+      const timer = setTimeout(() => end(rej, new Error('timeout')), 20000);
+      addEventListener('message', got);
+      fr.srcdoc = `<div id="gr_custom_widget_"></div><script src="https://www.goodreads.com/review/custom_widget/${id}?shelf=read&num_books=100&show_rating=1&show_title=1&show_author=1&show_cover=1"><\/script><script>parent.postMessage(document.getElementById('gr_custom_widget_').innerHTML, '*')<\/script>`;
+      document.body.appendChild(fr);
+    });
+  }
+  function parseWidget(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const val = src => /_active\./.test(src) ? 1 : (+(src.match(/_(25|50|75)pct\./) || [0, 0])[1]) / 100;
+    const list = [...doc.querySelectorAll('.gr_custom_each_container_')].map((el, i) => {
+      const a = el.querySelector('.gr_custom_book_container_ a'), img = el.querySelector('.gr_custom_book_container_ img');
+      const src = img ? img.getAttribute('src') || '' : '';
+      const rid = ((a && a.getAttribute('href') || '').match(/review\/show\/(\d+)/) || [])[1];
+      return {
+        id: 'r' + (rid || i), rid, order: i,
+        title: a ? a.getAttribute('title') || '' : '',
+        author: (el.querySelector('.gr_custom_author_ a') || { textContent: '' }).textContent.trim(),
+        rating: [...el.querySelectorAll('.gr_custom_rating_ img')].reduce((s, x) => s + val(x.getAttribute('src') || ''), 0),
+        cover: /^https:/.test(src) && !/nophoto/.test(src) ? src.replace(/\._S[XY]\d+_\./, '._SY160_.') : '',
+      };
+    }).filter(b => b.title);
+    const head = doc.querySelector('.gr_custom_header_');
+    return { list, name: head ? head.textContent.trim().replace(/['’]s (?:books|bookshelf).*$/i, '').trim() : '' };
+  }
+  async function lookup(id, quiet) {
+    $('go').disabled = true; $('go').textContent = 'Loading…'; $('err').textContent = '';
+    try {
+      const { list, name } = parseWidget(await fetchWidget(id));
+      if (!list.length) throw new Error('empty');
+      books = list; who = { id, name }; filter = { kind: 'all' };
+      LS.set('books2', books); LS.set('who', who); LS.set('filter', filter);
+      setUrl(); show();
+    } catch (e) {
+      if (!quiet) $('err').textContent = e.message === 'timeout' ? "Goodreads didn't answer. Try again in a moment." : "Couldn't find any books there. Check the link, and that the profile is public on Goodreads.";
+    } finally { $('go').disabled = false; $('go').textContent = 'Make my tier list'; }
+  }
+  $('lookup').addEventListener('submit', async e => {
+    e.preventDefault();
+    const s = $('who').value.trim(), id = profileId(s);
+    if (id) return lookup(id);
+    const nick = s.replace(/^@|^(?:https?:\/\/)?(?:www\.)?goodreads\.com\//i, '').replace(/[/?#].*$/, '');
+    const isNick = /^[\w.-]+$/.test(nick);
+    if (isNick && RESOLVER) {
+      $('go').disabled = true; $('go').textContent = 'Loading…'; $('err').textContent = '';
+      const found = await resolveName(nick);
+      if (found) return lookup(found);
+      $('go').disabled = false; $('go').textContent = 'Make my tier list';
+      if (found === null) { $('err').textContent = `No Goodreads user called "${nick}". Usernames can differ from display names, so try your profile link instead.`; return; }
+    }
+    if (isNick) $('err').innerHTML = `Usernames need one extra step: open <a href="https://www.goodreads.com/${encodeURIComponent(nick)}" target="_blank" rel="noopener">goodreads.com/${esc(nick)}</a>, then paste the address it takes you to.`;
+    else $('err').textContent = 'Paste your Goodreads profile link, like goodreads.com/user/show/12345678.';
+  });
+
+  /* ---------- covers (Open Library) ---------- */
+  const coverCache = LS.get('covers', {});
+  let saveTimer;
+  const saveCovers = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => LS.set('covers', coverCache), 800); };
+  const queue = []; let active = 0;
+  function pump() {
+    while (active < 4 && queue.length) {
+      const job = queue.shift(); active++;
+      job().finally(() => { active--; pump(); });
+    }
+  }
+  const pending = new Map();   // id -> [img elements]
+  function loadImage(src) {
+    return new Promise(res => { const i = new Image(); i.onload = () => res(i.naturalWidth > 2 ? src : null); i.onerror = () => res(null); i.src = src; });
+  }
+  async function findCover(b) {
+    if (b.isbn) {
+      const u = await loadImage(`https://covers.openlibrary.org/b/isbn/${b.isbn}-M.jpg?default=false`);
+      if (u) return u;
+    }
+    try {
+      const title = b.title.replace(/\s*\(.*?\)\s*$/, '').replace(/:.*$/, '');
+      const q = new URLSearchParams({ title, author: b.author, limit: '3', fields: 'cover_i' });
+      const r = await fetch('https://openlibrary.org/search.json?' + q);
+      if (!r.ok) return null;
+      const j = await r.json();
+      const hit = (j.docs || []).find(d => d.cover_i);
+      return hit ? `https://covers.openlibrary.org/b/id/${hit.cover_i}-M.jpg` : '';
+    } catch (e) { return null; }   // offline or rate-limited: try again next visit
+  }
+  function wantCover(b, el) {
+    if (b.cover) { setCover(el, b.cover); return; }
+    if (b.id in coverCache) { if (coverCache[b.id]) setCover(el, coverCache[b.id]); return; }
+    if (pending.has(b.id)) { pending.get(b.id).push(el); return; }
+    pending.set(b.id, [el]);
+    queue.push(async () => {
+      const url = await findCover(b);
+      if (url !== null) { coverCache[b.id] = url; saveCovers(); }
+      for (const e of pending.get(b.id) || []) if (url) setCover(e, url);
+      pending.delete(b.id);
+    });
+    pump();
+  }
+  function setCover(el, url) {
+    if (el.querySelector('img')) return;
+    const img = new Image(); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.src = url;
+    img.onload = () => { const ph = el.querySelector('.ph'); if (ph) ph.remove(); };
+    img.onerror = () => img.remove();
+    el.prepend(img);
+  }
+  function hue(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  function bookEl(b, interactive = true) {
+    const el = document.createElement(interactive ? 'button' : 'div');
+    el.className = 'book';
+    if (interactive) { el.type = 'button'; el.draggable = true; el.dataset.id = b.id; el.setAttribute('aria-label', `${b.title} by ${b.author}, ${fmt(rated(b))} stars`); }
+    el.innerHTML = `<span class="ph" style="background:hsl(${hue(b.title)} 32% 38%)">${esc(b.title.replace(/:.*$/, '').replace(/\s*\(.*\)$/, '') || b.title)}</span>`;
+    wantCover(b, el);
+    return el;
+  }
+
+  /* ---------- filter ---------- */
+  function inFilter(b) {
+    if (filter.kind === 'all') return true;
+    const d = when(b); if (!d) return false;
+    if (filter.kind === 'year') return d.startsWith(String(filter.year));
+    if (filter.kind === 'range') return (!filter.from || d >= filter.from) && (!filter.to || d <= filter.to);
+    return true;
+  }
+  function renderChips() {
+    $('chips').hidden = !!who; if (who) { $('range').hidden = true; return; }
+    const years = [...new Set(books.map(when).filter(Boolean).map(d => d.slice(0, 4)))].sort().reverse();
+    const chips = [{ label: 'All time', f: { kind: 'all' } }, ...years.map(y => ({ label: y, f: { kind: 'year', year: y } })), { label: 'Custom', f: { kind: 'range', from: filter.from || '', to: filter.to || '' } }];
+    const box = $('chips'); box.innerHTML = '';
+    for (const c of chips) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = c.label;
+      const on = c.f.kind === filter.kind && (c.f.kind !== 'year' || c.f.year === String(filter.year));
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+      b.onclick = () => { filter = { ...c.f }; if (filter.kind === 'range' && !filter.from && !filter.to && years.length) { filter.from = years[0] + '-01-01'; } LS.set('filter', filter); render(); };
+      box.appendChild(b);
+    }
+    $('range').hidden = filter.kind !== 'range';
+    if (filter.kind === 'range') { $('from').value = filter.from || ''; $('to').value = filter.to || ''; }
+  }
+  ['from', 'to'].forEach(k => $(k).addEventListener('change', e => { filter[k] = e.target.value; LS.set('filter', filter); renderTiers(); }));
+
+  /* ---------- tiers ---------- */
+  const fmt = v => v === 0 ? '0' : (v % 1 ? v.toFixed(2).replace(/0$/, '') : String(v));
+  const TIERS = []; for (let v = 5; v >= 0.25; v -= 0.25) TIERS.push(v); TIERS.push(0);
+  const opts = LS.get('opts', { empty: false, big: false });
+  $('optEmpty').checked = opts.empty; $('optBig').checked = opts.big;
+  document.body.classList.toggle('big', opts.big);
+  $('optEmpty').onchange = e => { opts.empty = e.target.checked; LS.set('opts', opts); renderTiers(); };
+  $('optBig').onchange = e => { opts.big = e.target.checked; LS.set('opts', opts); document.body.classList.toggle('big', opts.big); };
+
+  function renderTiers() {
+    const list = books.filter(inFilter);
+    const groups = new Map(TIERS.map(t => [t, []]));
+    for (const b of list) groups.get(rated(b)).push(b);
+    for (const g of groups.values()) g.sort((a, b) => (when(b) || '').localeCompare(when(a) || '') || (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title));
+
+    const box = $('tiers'); box.innerHTML = '';
+    let shown = 0;
+    for (const t of TIERS) {
+      const g = groups.get(t);
+      const whole = t % 1 === 0;
+      if (!g.length && !(opts.empty && t > 0)) continue;
+      shown++;
+      const row = document.createElement('div');
+      row.className = 'tier' + (whole ? '' : ' minor') + (g.length ? '' : ' empty');
+      row.innerHTML = `<div class="tier-label">${starsHTML(t)}<span class="num">${t === 0 ? '<b>Unrated</b>' : `<b>${fmt(t)}</b>`} | ${g.length} book${g.length === 1 ? '' : 's'}</span></div><div class="books" data-tier="${t}"></div>`;
+      const shelf = row.querySelector('.books');
+      for (const b of g) shelf.appendChild(bookEl(b));
+      box.appendChild(row);
+    }
+    if (!shown) box.innerHTML = `<div class="empty-note">No books read in this period.</div>`;
+
+    const r = list.filter(b => rated(b) > 0);
+    const avg = r.length ? (r.reduce((s, b) => s + rated(b), 0) / r.length) : 0;
+    $('stats').innerHTML = `<b>${list.length}</b> book${list.length === 1 ? '' : 's'}${r.length ? ` | avg <b>${avg.toFixed(2)}</b>` : ''}`;
+    if (who) { $('undated').textContent = books.length >= 100 ? 'Latest 100 books added | import your export for all books and dates' : 'Import your export to filter by date'; return; }
+    const undated = books.filter(b => !when(b)).length;
+    $('undated').textContent = filter.kind !== 'all' && undated ? `${undated} book${undated === 1 ? ' has' : 's have'} no date and only show in All time` : '';
+  }
+  function render() { renderChips(); renderTiers(); }
+  function show() {
+    $('importView').hidden = true; $('listView').hidden = false; $('newBtn').hidden = false;
+    $('h1').textContent = document.title = who && who.name ? who.name + "'s book tiers" : "jackbuzzie's book tiers";
+    render();
+  }
+
+  /* ---------- tooltip ---------- */
+  const tip = $('tip');
+  const byId = id => books.find(b => String(b.id) === id);
+  document.addEventListener('pointerover', e => {
+    const el = e.target.closest('#tiers .book'); if (!el || e.pointerType === 'touch') return;
+    const b = byId(el.dataset.id); if (!b) return;
+    const src = overrides[b.id] != null ? 'set here' : '';
+    tip.innerHTML = `${esc(b.title)}<small>${esc(b.author)} | ${fmt(rated(b))}★${src ? ' (' + src + ')' : ''}${b.read ? ' | read ' + b.read : ''}</small>`;
+    tip.hidden = false;
+    const r = el.getBoundingClientRect();
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(innerWidth - w - 8, x));
+    let y = r.top - h - 8; if (y < 8) y = r.bottom + 8;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  });
+  document.addEventListener('pointerout', e => { if (e.target.closest('#tiers .book')) tip.hidden = true; });
+  addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
+
+  /* ---------- drag between tiers ---------- */
+  let dragId = null;
+  $('tiers').addEventListener('dragstart', e => {
+    const el = e.target.closest('.book'); if (!el) return;
+    dragId = el.dataset.id; el.classList.add('dragging'); tip.hidden = true;
+    e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId);
+  });
+  $('tiers').addEventListener('dragend', e => { e.target.closest('.book')?.classList.remove('dragging'); document.querySelectorAll('.books.over').forEach(x => x.classList.remove('over')); dragId = null; });
+  $('tiers').addEventListener('dragover', e => { const s = e.target.closest('.books'); if (!s || !dragId) return; e.preventDefault(); document.querySelectorAll('.books.over').forEach(x => x !== s && x.classList.remove('over')); s.classList.add('over'); });
+  $('tiers').addEventListener('dragleave', e => { const s = e.target.closest('.books'); if (s && !s.contains(e.relatedTarget)) s.classList.remove('over'); });
+  $('tiers').addEventListener('drop', e => {
+    const s = e.target.closest('.books'); if (!s || !dragId) return; e.preventDefault();
+    const b = byId(dragId); if (b) setRating(b, parseFloat(s.dataset.tier));
+  });
+  function setRating(b, v) {
+    const natural = b.rating;
+    if (v === natural) delete overrides[b.id]; else overrides[b.id] = v;
+    LS.set('overrides', overrides);
+    renderTiers();
+  }
+
+  /* ---------- editor ---------- */
+  let edBook = null, edVal = 0;
+  $('tiers').addEventListener('click', e => { const el = e.target.closest('.book'); if (el) openEditor(byId(el.dataset.id)); });
+  function openEditor(b) {
+    if (!b) return;
+    edBook = b; edVal = rated(b); tip.hidden = true;
+    $('edCover').innerHTML = ''; $('edCover').appendChild(bookEl(b, false));
+    $('edTitle').textContent = b.title;
+    $('edBy').textContent = b.author;
+    const bits = [];
+    if (b.read) bits.push('Read ' + new Date(b.read + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }));
+    else if (b.added) bits.push('Added ' + new Date(b.added + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }));
+    if (b.year) bits.push('Published ' + b.year);
+    if (b.pages) bits.push(b.pages + ' pages');
+    bits.push(`Goodreads: ${b.rating ? fmt(b.rating) + '★' : 'unrated'}`);
+    const path = b.rid ? 'review/show/' + b.rid : /^\d+$/.test(b.id) ? 'book/show/' + b.id : '';
+    const link = path ? `<br><a class="gr" href="https://www.goodreads.com/${path}" target="_blank" rel="noopener">View on Goodreads</a>` : '';
+    $('edMeta').innerHTML = bits.map(esc).join('<br>') + link;
+    drawEd();
+    $('scrim').hidden = false; $('edDone').focus();
+  }
+  function drawEd() {
+    $('edStars').innerHTML = starsHTML(edVal).replace('<span class="stars">', '').replace(/<\/span>$/, '');
+    $('edVal').innerHTML = edVal ? `${fmt(edVal)}<small>stars</small>` : `–<small>unrated</small>`;
+  }
+  function valFromPointer(e) {
+    const stars = [...$('edStars').querySelectorAll('.star')];
+    const first = stars[0].getBoundingClientRect(), last = stars[4].getBoundingClientRect();
+    if (e.clientX < first.left + first.width * 0.08) return 0;
+    for (let i = 0; i < 5; i++) {
+      const r = stars[i].getBoundingClientRect();
+      if (e.clientX <= r.right + 2 || i === 4) {
+        const f = (e.clientX - r.left - r.width * 0.08) / (r.width * 0.84);
+        return Math.max(0.25, Math.min(5, i + Math.max(0.25, Math.min(1, Math.ceil(f * 4) / 4))));
+      }
+    }
+    return 5;
+  }
+  let edDrag = false;
+  $('edStars').addEventListener('pointerdown', e => { edDrag = true; $('edStars').setPointerCapture(e.pointerId); edVal = valFromPointer(e); drawEd(); });
+  $('edStars').addEventListener('pointermove', e => { if (edDrag) { edVal = valFromPointer(e); drawEd(); } });
+  $('edStars').addEventListener('pointerup', () => { edDrag = false; });
+  $('edMinus').onclick = () => { edVal = Math.max(0, edVal - 0.25); drawEd(); };
+  $('edPlus').onclick = () => { edVal = Math.min(5, edVal + 0.25); drawEd(); };
+  $('edReset').onclick = () => { edVal = edBook.rating; drawEd(); };
+  function closeEd(save) {
+    if (save && edBook) setRating(edBook, edVal);
+    $('scrim').hidden = true; edBook = null;
+  }
+  $('edDone').onclick = () => closeEd(true);
+  $('edClose').onclick = () => closeEd(false);
+  $('scrim').addEventListener('click', e => { if (e.target === $('scrim')) closeEd(false); });
+  document.addEventListener('keydown', e => {
+    if ($('scrim').hidden) return;
+    if (e.key === 'Escape') closeEd(false);
+    else if (e.key === 'Enter') { e.preventDefault(); closeEd(true); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); edVal = Math.max(0, edVal - 0.25); drawEd(); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); edVal = Math.min(5, edVal + 0.25); drawEd(); }
+  });
+
+  const asked = profileId(new URLSearchParams(location.search).get('user') || '');
+  if (books && books.length && (!asked || (who && who.id === asked))) show();
+  if (asked) { $('who').value = asked; lookup(asked, !$('listView').hidden); }
+})();
+</script>
+</body>
+</html>
