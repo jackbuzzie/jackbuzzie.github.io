@@ -685,15 +685,33 @@
      Drawn on a canvas in the browser, with the filter, options and light/dark colours on screen. */
   const STAR = new Path2D(document.querySelector('#s path').getAttribute('d'));
   const phText = b => b.title.replace(/:.*$/, '').replace(/\s*\(.*\)$/, '') || b.title;
-  async function coverBitmap(b) {
+  // A cover ready to draw, as a small canvas. iPhones sometimes load a cover fine and then draw nothing,
+  // so each one is drawn here first, checked, and tried again if it came out empty.
+  async function coverArt(b, maxW) {
     const url = b.cover ? b.cover.replace('._SY160_.', '._SY320_.') : coverCache[b.id];
     if (!url) return null;
-    for (const u of new Set([url, b.cover || url])) {
+    const urls = [...new Set([url, b.cover || url])];
+    for (let n = 0; n < 4; n++) {
+      const u = urls[n % urls.length]; let src = '';
+      if (n) await new Promise(r => setTimeout(r, 300 * n));
       try {
         // skip the browser's copy: it was saved for display only and can't be drawn into a file
         const r = await fetch(u, { cache: 'reload', signal: AbortSignal.timeout(15000) });
-        if (r.ok) { const bmp = await createImageBitmap(await r.blob()); if (bmp.width > 2) return bmp; }
-      } catch (e) {}
+        if (!r.ok) { if (r.status === 404 && urls.length === 1) return null; continue; }
+        src = URL.createObjectURL(await r.blob());
+        const im = new Image(); im.src = src;
+        await new Promise((res, rej) => { im.onload = res; im.onerror = rej; });
+        if (im.decode) await im.decode().catch(() => {});
+        if (im.naturalWidth <= 2) continue;
+        const k = Math.min(1, maxW / im.naturalWidth), cv = document.createElement('canvas');
+        cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+        const g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
+        g.drawImage(im, 0, 0, cv.width, cv.height);
+        cv.close = () => { cv.width = cv.height = 0; };   // phones limit how much canvas a page can hold
+        const px = g.getImageData(0, 0, cv.width, cv.height).data;
+        for (let i = 3; i < px.length; i += 4) if (px[i]) return cv;
+        cv.close();
+      } catch (e) {} finally { if (src) URL.revokeObjectURL(src); }
     }
     return null;
   }
@@ -713,7 +731,7 @@
       progress(list.length - left); await new Promise(r => setTimeout(r, 300));
     }
     const art = new Map(), todo = [...list]; let done = 0;
-    await Promise.all(Array.from({ length: 8 }, async () => { for (let b; (b = todo.shift());) { art.set(b, await coverBitmap(b)); progress(++done); } }));
+    await Promise.all(Array.from({ length: 8 }, async () => { for (let b; (b = todo.shift());) { art.set(b, await coverArt(b, list.length > 300 ? 110 : 220)); progress(++done); } }));
     return art;
   }
   function painter(W, H, k) {
