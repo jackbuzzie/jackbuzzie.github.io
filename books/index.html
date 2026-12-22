@@ -91,8 +91,14 @@
   .opts label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
   .opts input { accent-color: var(--star); }
   .opts .sp { flex: 1; }
-  .toolbar #saveBtn { margin-left: auto; }
-  .toolbar #saveBtn:disabled { opacity: .55; cursor: default; }
+  .saves { display: flex; gap: 8px; margin-left: auto; }
+  .saves .btn:disabled { opacity: .55; cursor: default; }
+  .story { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .story img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 140px); border-radius: 10px; border: 1px solid var(--line); }
+  .story .row { display: flex; gap: 8px; }
+  .story .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .story .btn[hidden] { display: none; }
+  .story .btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .chips[hidden] { display: none; }
   .toolbar .chips[hidden] ~ .stats { order: -1; }
 
@@ -170,6 +176,8 @@
     header h1 { font-size: 1.6rem; }
     .ghost .t { display: none; }
     .chips { flex-basis: 100%; }
+    .saves { flex: 1 1 100%; }
+    .saves .btn { flex: 1; }
     .tier { grid-template-columns: 1fr; gap: 6px; }
     .tier-label { flex-direction: row; align-items: center; gap: 8px; }
     .tiers { padding: 4px 12px; }
@@ -197,7 +205,7 @@
     <h1 id="h1">jackbuzzie's tier list</h1>
     <div class="hdr-actions">
       <button class="ghost" id="fbkBtn" type="button" title="Send feedback" aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11.2 6.5L4 20l1.1-4.3A7.5 7.5 0 1 1 20 12.5z"/></svg><span class="t">Feedback</span></button>
-      <button class="ghost" id="newBtn" type="button" hidden title="Make another tier list" aria-label="Make another tier list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg><span class="t">New list</span></button>
+      <button class="ghost" id="newBtn" type="button" hidden title="Make another tier list" aria-label="Make another tier list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="t">New list</span></button>
     </div>
   </header>
 
@@ -235,9 +243,13 @@
         <input type="date" id="from" aria-label="From"> to <input type="date" id="to" aria-label="To">
       </div>
       <div class="stats" id="stats"></div>
-      <button class="btn primary" id="saveBtn" type="button">Download image</button>
+      <div class="saves">
+        <button class="btn" id="storyBtn" type="button">Story image</button>
+        <button class="btn primary" id="saveBtn" type="button">Download image</button>
+      </div>
       <div class="opts">
         <label><input type="checkbox" id="optEmpty"> Show empty tiers</label>
+        <label><input type="checkbox" id="optUnrated"> Show unrated books</label>
         <label><input type="checkbox" id="optBig"> Bigger covers</label>
         <span class="sp"></span>
         <span id="undated"></span>
@@ -271,6 +283,17 @@
     <div class="actions">
       <button class="btn" id="edReset" type="button">Reset to original</button>
       <button class="btn primary" id="edDone" type="button">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="storyScrim" hidden>
+  <div class="card story" role="dialog" aria-modal="true" aria-label="Your story image">
+    <img id="storyImg" alt="Preview of your tier list as a story">
+    <div class="row">
+      <button class="btn" id="storyClose" type="button">Close</button>
+      <button class="btn" id="storySave" type="button">Save</button>
+      <button class="btn primary" id="storyShare" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>Share</button>
     </div>
   </div>
 </div>
@@ -532,6 +555,7 @@
 
   /* ---------- filter ---------- */
   function inFilter(b) {
+    if (opts.unrated === false && !rated(b)) return false;
     if (filter.kind === 'all') return true;
     const d = when(b); if (!d) return false;
     if (filter.kind === 'year') return d.startsWith(String(filter.year));
@@ -561,9 +585,10 @@
   const TIERS = []; for (let v = 5; v >= 0.25; v -= 0.25) TIERS.push(v); TIERS.push(0);
   const opts = LS.get('opts', { empty: false, big: false });
   let saving = false;
-  $('optEmpty').checked = opts.empty; $('optBig').checked = opts.big;
+  $('optEmpty').checked = opts.empty; $('optUnrated').checked = opts.unrated !== false; $('optBig').checked = opts.big;
   document.body.classList.toggle('big', opts.big);
   $('optEmpty').onchange = e => { opts.empty = e.target.checked; LS.set('opts', opts); renderTiers(); };
+  $('optUnrated').onchange = e => { opts.unrated = e.target.checked; LS.set('opts', opts); renderTiers(); };
   $('optBig').onchange = e => { opts.big = e.target.checked; LS.set('opts', opts); document.body.classList.toggle('big', opts.big); };
 
   function grouped(list) {
@@ -574,7 +599,7 @@
   }
   function renderTiers() {
     const list = books.filter(inFilter), groups = grouped(list);
-    if (!saving) $('saveBtn').disabled = !list.length;
+    if (!saving) $('saveBtn').disabled = $('storyBtn').disabled = !list.length;
 
     const box = $('tiers'); box.innerHTML = '';
     let shown = 0;
@@ -590,7 +615,7 @@
       for (const b of g) shelf.appendChild(bookEl(b));
       box.appendChild(row);
     }
-    if (!shown) box.innerHTML = `<div class="empty-note">No books read in this period.</div>`;
+    if (!shown) box.innerHTML = `<div class="empty-note">${filter.kind === 'all' ? 'No rated books to show.' : 'No books to show for this period.'}</div>`;
 
     const r = list.filter(b => rated(b) > 0);
     const avg = r.length ? (r.reduce((s, b) => s + rated(b), 0) / r.length) : 0;
@@ -628,13 +653,10 @@
     if (filter.kind === 'range') return filter.from && filter.to ? `${filter.from} to ${filter.to}` : filter.from ? `since ${filter.from}` : filter.to ? `up to ${filter.to}` : '';
     return '';
   }
-  async function drawImage(list, progress) {
-    const groups = grouped(list), rows = TIERS.filter(t => groups.get(t).length || (opts.empty && t > 0));
-    const title = $('h1').textContent, sub = [$('stats').textContent, periodText()].filter(Boolean).join(' | ');
-    const css = getComputedStyle(document.documentElement), C = n => css.getPropertyValue('--' + n).trim();
-    const F = (w, s) => `${w} ${s}px "Plus Jakarta Sans", sans-serif`;
+  const F = (w, s) => `${w} ${s}px "Plus Jakarta Sans", sans-serif`;
+  const subText = () => [$('stats').textContent, periodText()].filter(Boolean).join(' | ');
+  async function loadArt(list, progress) {
     await Promise.all([800, 700, 600].map(w => document.fonts.load(F(w, 20)))).catch(() => {});
-
     // covers still being looked up: give them up to a minute
     for (const end = Date.now() + 60000; Date.now() < end;) {
       const left = list.filter(b => pending.has(b.id)).length; if (!left) break;
@@ -642,75 +664,147 @@
     }
     const art = new Map(), todo = [...list]; let done = 0;
     await Promise.all(Array.from({ length: 8 }, async () => { for (let b; (b = todo.shift());) { art.set(b, await coverBitmap(b)); progress(++done); } }));
-
-    const W = 1200, M = 40, P = 20, LBL = 150, GAP = 6, IN = 8, bw = opts.big ? 76 : 56, bh = bw * 1.5;
-    const sx = M + P + LBL, sw = W - M - P - sx, per = Math.floor((sw - 2 * IN + GAP) / (bw + GAP));
-    const shelfH = t => { const n = Math.ceil(groups.get(t).length / per); return n ? n * (bh + GAP) - GAP + 2 * IN : 48; };
-    const top = 132, H = top + rows.reduce((s, t) => s + shelfH(t) + 20, 0) + 12 + 64;
-    // phones cap a canvas at about 16.7 million pixels, so very long lists come out less sharp
-    const k = Math.min(2, Math.sqrt(16e6 / (W * H)), 16000 / H);
+    return art;
+  }
+  function painter(W, H, k) {
+    const css = getComputedStyle(document.documentElement), C = n => css.getPropertyValue('--' + n).trim();
     const cv = document.createElement('canvas'); cv.width = Math.floor(W * k); cv.height = Math.floor(H * k);
-    const g = cv.getContext('2d'); g.scale(k, k); g.imageSmoothingQuality = 'high'; g.textBaseline = 'alphabetic';
-    const box = (x, y, w, h, r, fill) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fillStyle = fill; g.fill(); };
-    const text = (s, x, y, font, fill, max) => { g.font = font; g.fillStyle = fill; if (max && g.measureText(s).width > max) { while (s && g.measureText(s + '…').width > max) s = s.slice(0, -1); s += '…'; } g.fillText(s, x, y); return g.measureText(s).width; };
-
+    const g = cv.getContext('2d'); g.scale(k, k); g.imageSmoothingQuality = 'high';
     g.fillStyle = C('bg'); g.fillRect(0, 0, W, H);
-    text(title, M, 74, F(800, 42), C('text'), W - 2 * M);
-    text(sub, M, 106, F(600, 18), C('muted'), W - 2 * M);
-    box(M, top, W - 2 * M, H - top - 64, 18, C('card'));
-    let y = top + 6;
-    rows.forEach((t, ri) => {
-      const h = shelfH(t), books = groups.get(t), s = t % 1 ? 21 : 24, ly = y + 10 + h / 2 - (s + 20) / 2;
-      if (ri) { g.fillStyle = C('line'); g.fillRect(M + P, y, W - 2 * (M + P), 1); }
+    const shape = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
+    const box = (x, y, w, h, r, fill) => { shape(x, y, w, h, r); g.fillStyle = fill; g.fill(); };
+    const text = (s, x, y, font, fill, max) => { g.font = font; g.fillStyle = fill; if (max && g.measureText(s).width > max) { while (s && g.measureText(s + '…').width > max) s = s.slice(0, -1); s += '…'; } g.fillText(s, x, y); return g.measureText(s).width; };
+    const stars = (t, x, y, s) => {
       for (let i = 0; i < 5; i++) {
         const f = Math.max(0, Math.min(1, t - i));
-        g.save(); g.translate(M + P + i * (s + 1), ly); g.scale(s / 24, s / 24);
+        g.save(); g.translate(x + i * (s + 1), y); g.scale(s / 24, s / 24);
         g.fillStyle = C('star-off'); g.fill(STAR);
         if (f) { g.beginPath(); g.rect(0, 0, f === 1 ? 24 : 24 * (0.08 + f * 0.84), 24); g.clip(); g.fillStyle = C('star'); g.fill(STAR); }
         g.restore();
       }
-      const nw = text(t === 0 ? 'Unrated' : fmt(t), M + P + 1, ly + s + 18, F(800, 14), C('text'));
-      text(` | ${books.length} book${books.length === 1 ? '' : 's'}`, M + P + 1 + nw, ly + s + 18, F(700, 14), C('muted'));
-      box(sx, y + 10, sw, h, 5, C('row'));
-      books.forEach((b, i) => {
-        const x = sx + IN + (i % per) * (bw + GAP), by = y + 10 + IN + Math.floor(i / per) * (bh + GAP), im = art.get(b);
-        g.save(); g.beginPath(); g.roundRect ? g.roundRect(x, by, bw, bh, 3) : g.rect(x, by, bw, bh); g.clip();
-        if (im) {
-          const z = Math.max(bw / im.width, bh / im.height), cw = bw / z, ch = bh / z;
-          g.drawImage(im, (im.width - cw) / 2, (im.height - ch) / 2, cw, ch, x, by, bw, bh);
-        } else {
-          g.fillStyle = `hsl(${hue(b.title)}, 32%, 38%)`; g.fillRect(x, by, bw, bh);
-          g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x, by + 9, bw, 2);
-          const fs = bw / 6.2, lines = ['']; g.font = F(700, fs); g.fillStyle = '#fff';
+    };
+    const cover = (b, im, x, y, bw, bh) => {
+      g.save(); shape(x, y, bw, bh, Math.min(3, bw / 16)); g.clip();
+      if (im) {
+        const z = Math.max(bw / im.width, bh / im.height), cw = bw / z, ch = bh / z;
+        g.drawImage(im, (im.width - cw) / 2, (im.height - ch) / 2, cw, ch, x, y, bw, bh);
+      } else {
+        g.fillStyle = `hsl(${hue(b.title)}, 32%, 38%)`; g.fillRect(x, y, bw, bh);
+        const fs = bw / 6.2;
+        if (fs > 4) {
+          g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x, y + bw * 0.16, bw, 2);
+          const lines = ['']; g.font = F(700, fs); g.fillStyle = '#fff';
           for (const w of phText(b).split(/\s+/)) {
             const l = lines[lines.length - 1], j = l ? l + ' ' + w : w;
             if (l && g.measureText(j).width > bw - 8) lines.push(w); else lines[lines.length - 1] = j;
           }
           const show = lines.slice(0, Math.floor((bh - 18) / (fs * 1.18)));
-          show.forEach((l, n) => g.fillText(l, x + 4, by + bh - 6 - (show.length - 1 - n) * fs * 1.18));
+          show.forEach((l, n) => g.fillText(l, x + 4, y + bh - 6 - (show.length - 1 - n) * fs * 1.18));
         }
-        g.restore();
-      });
+      }
+      g.restore();
+    };
+    const blob = () => new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('canvas')), 'image/png'));
+    return { g, C, box, text, stars, cover, blob };
+  }
+  function rowsFor(list) {
+    const groups = grouped(list);
+    return TIERS.filter(t => groups.get(t).length || (opts.empty && t > 0)).map(t => ({ t, books: groups.get(t) }));
+  }
+
+  // the whole list at full detail, as tall as it needs to be
+  function drawList(list, art) {
+    const rows = rowsFor(list), W = 1200, M = 40, P = 20, LBL = 150, GAP = 6, IN = 8, bw = opts.big ? 76 : 56, bh = bw * 1.5;
+    const sx = M + P + LBL, sw = W - M - P - sx, per = Math.floor((sw - 2 * IN + GAP) / (bw + GAP));
+    const shelfH = r => { const n = Math.ceil(r.books.length / per); return n ? n * (bh + GAP) - GAP + 2 * IN : 48; };
+    const top = 132, H = top + rows.reduce((s, r) => s + shelfH(r) + 20, 0) + 12 + 64;
+    // phones cap a canvas at about 16.7 million pixels, so very long lists come out less sharp
+    const p = painter(W, H, Math.min(2, Math.sqrt(16e6 / (W * H)), 16000 / H)), { g, C } = p;
+    p.text($('h1').textContent, M, 74, F(800, 42), C('text'), W - 2 * M);
+    p.text(subText(), M, 106, F(600, 18), C('muted'), W - 2 * M);
+    p.box(M, top, W - 2 * M, H - top - 64, 18, C('card'));
+    let y = top + 6;
+    rows.forEach((r, ri) => {
+      const h = shelfH(r), n = r.books.length, s = r.t % 1 ? 21 : 24, ly = y + 10 + h / 2 - (s + 20) / 2;
+      if (ri) { g.fillStyle = C('line'); g.fillRect(M + P, y, W - 2 * (M + P), 1); }
+      p.stars(r.t, M + P, ly, s);
+      const nw = p.text(r.t === 0 ? 'Unrated' : fmt(r.t), M + P + 1, ly + s + 18, F(800, 14), C('text'));
+      p.text(` | ${n} book${n === 1 ? '' : 's'}`, M + P + 1 + nw, ly + s + 18, F(700, 14), C('muted'));
+      p.box(sx, y + 10, sw, h, 5, C('row'));
+      r.books.forEach((b, i) => p.cover(b, art.get(b), sx + IN + (i % per) * (bw + GAP), y + 10 + IN + Math.floor(i / per) * (bh + GAP), bw, bh));
       y += h + 20;
     });
-    g.textAlign = 'center'; text('jackbuzzie.com/books', W / 2, H - 26, F(700, 16), C('muted'));
-    for (const im of art.values()) if (im) im.close();
-    return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('canvas')), 'image/png'));
+    g.textAlign = 'center'; p.text('jackbuzzie.com/books', W / 2, H - 26, F(700, 16), C('muted'));
+    return p.blob();
   }
-  $('saveBtn').addEventListener('click', async () => {
-    const btn = $('saveBtn'), list = books.filter(inFilter); if (saving || !list.length) return;
-    const name = [$('h1').textContent, !who && filter.kind !== 'all' ? periodText() : ''].join(' ').normalize('NFKD').replace(/['’\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase();
-    saving = true; btn.disabled = true; btn.textContent = 'Getting covers…';
-    let label = 'Download image';
-    try {
-      const blob = await drawImage(list, n => { btn.textContent = `Covers ${n}/${list.length}`; });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (name || 'tier-list') + '.png';
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-      if (window.gcEvent) gcEvent('Download');
-    } catch (e) { label = "Couldn't make it, try again"; }
-    saving = false; btn.textContent = label; btn.disabled = !books.filter(inFilter).length;
-  });
 
+  // 1080 x 1920 for stories: covers as big as will fit, clear of Instagram's own buttons at the top and bottom
+  function drawStory(list, art) {
+    const rows = rowsFor(list).filter(r => r.books.length), W = 1080, H = 1920, M = 36, P = 16, LBL = 186, IN = 6, TOP = 250, END = 1610, HEAD = 124, FOOT = 56;
+    const sx = M + P + LBL, sw = W - M - P - sx, room = END - TOP - HEAD - FOOT - 12;
+    const min = Math.min(76, Math.floor(room / rows.length) - 10), GAPY = 10;
+    const fit = bw => {
+      const gap = bw < 30 ? 2 : 5, per = Math.floor((sw - 2 * IN + gap) / (bw + gap));
+      const hs = rows.map(r => { const n = Math.ceil(r.books.length / per); return Math.max(min, n ? n * (bw * 1.5 + gap) - gap + 2 * IN : 0); });
+      return { bw, gap, per, hs, sum: hs.reduce((a, b) => a + b + GAPY, 0) };
+    };
+    let L; for (let bw = 170; bw >= 3; bw--) { L = fit(bw); if (L.sum <= room) break; }
+    const spare = Math.min(20, Math.max(0, (room - L.sum) / rows.length)), hs = L.hs.map(h => h + spare), bh = L.bw * 1.5;
+    const cardH = L.sum + spare * rows.length + 12, off = Math.max(0, (END - TOP - HEAD - FOOT - cardH) / 2);
+    const p = painter(W, H, 1), { g, C } = p, x0 = M + P, s = Math.min(33, (min - 6) * 0.52);
+    p.text($('h1').textContent, M + 4, TOP + off + 54, F(800, 62), C('text'), W - 2 * M - 8);
+    p.text(subText(), M + 4, TOP + off + 98, F(600, 28), C('muted'), W - 2 * M - 8);
+    let y = TOP + off + HEAD; p.box(M, y, W - 2 * M, cardH, 22, C('card')); y += 6;
+    rows.forEach((r, ri) => {
+      const h = hs[ri], fs = s * 0.72, ly = y + GAPY / 2 + (h - s - fs - 4) / 2;
+      p.stars(r.t, x0, ly, s);
+      const nw = p.text(r.t === 0 ? 'Unrated' : fmt(r.t), x0 + 2, ly + s + fs + 1, F(800, fs), C('text'));
+      p.text(` | ${r.books.length}`, x0 + 2 + nw, ly + s + fs + 1, F(700, fs), C('muted'));
+      p.box(sx, y + GAPY / 2, sw, h, 6, C('row'));
+      const lines = Math.ceil(r.books.length / L.per), oy = (h - (lines * (bh + L.gap) - L.gap)) / 2;
+      r.books.forEach((b, i) => p.cover(b, art.get(b), sx + IN + (i % L.per) * (L.bw + L.gap), y + GAPY / 2 + oy + Math.floor(i / L.per) * (bh + L.gap), L.bw, bh));
+      y += h + GAPY;
+    });
+    g.textAlign = 'center'; p.text('jackbuzzie.com/books', W / 2, y + 6 + 42, F(700, 26), C('muted'));
+    return p.blob();
+  }
+
+  const fileName = extra => ([$('h1').textContent, !who && filter.kind !== 'all' ? periodText() : '', extra].join(' ').normalize('NFKD').replace(/['’\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'tier-list') + '.png';
+  function saveBlob(blob, name) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  async function makeImage(btn, label, draw, use) {
+    const list = books.filter(inFilter); if (saving || !list.length) return;
+    let after = label; saving = true; $('saveBtn').disabled = $('storyBtn').disabled = true; btn.textContent = 'Getting covers…';
+    try {
+      const art = await loadArt(list, n => { btn.textContent = `Covers ${n}/${list.length}`; });
+      const blob = await draw(list, art);
+      for (const im of art.values()) if (im) im.close();
+      use(blob);
+    } catch (e) { after = "Couldn't make it, try again"; }
+    saving = false; btn.textContent = after; $('saveBtn').disabled = $('storyBtn').disabled = !books.filter(inFilter).length;
+  }
+  $('saveBtn').addEventListener('click', () => makeImage($('saveBtn'), 'Download image', drawList, blob => {
+    saveBlob(blob, fileName('')); if (window.gcEvent) gcEvent('Download');
+  }));
+
+  // story preview: phones only open the share menu straight after a tap, so sharing gets its own button
+  let story = null;
+  $('storyBtn').addEventListener('click', () => makeImage($('storyBtn'), 'Story image', drawStory, blob => {
+    story = new File([blob], fileName('story'), { type: 'image/png' });
+    $('storyImg').src = URL.createObjectURL(story);
+    $('storyShare').hidden = !(navigator.canShare && navigator.canShare({ files: [story] }));
+    $('storySave').classList.toggle('primary', $('storyShare').hidden);
+    $('storyScrim').hidden = false; $($('storyShare').hidden ? 'storySave' : 'storyShare').focus();
+    if (window.gcEvent) gcEvent('Story');
+  }));
+  function closeStory() { $('storyScrim').hidden = true; URL.revokeObjectURL($('storyImg').src); $('storyImg').removeAttribute('src'); story = null; $('storyBtn').focus(); }
+  $('storyClose').onclick = closeStory;
+  $('storySave').onclick = () => saveBlob(story, story.name);
+  $('storyShare').onclick = async () => { try { await navigator.share({ files: [story] }); } catch (e) { if (e.name !== 'AbortError' && story) saveBlob(story, story.name); } };
+  $('storyScrim').addEventListener('click', e => { if (e.target === $('storyScrim')) closeStory(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('storyScrim').hidden) closeStory(); });
   /* ---------- tooltip ---------- */
   const tip = $('tip');
   const byId = id => books.find(b => String(b.id) === id);
