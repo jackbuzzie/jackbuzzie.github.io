@@ -29,7 +29,7 @@
     .fbk-open { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .85rem; font-weight: 600; color: var(--muted); background: none; border: none; border-radius: 10px; padding: 8px 10px; cursor: pointer; }
     .fbk-open:hover { color: var(--text); background: rgba(0,0,0,.05); }
     .fbk-open svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid { display: grid; gap: 20px; }
     .card {
         display: flex; flex-direction: column; align-items: center; text-align: center;
         padding: 22px 20px 20px; border-radius: 18px; text-decoration: none; color: inherit;
@@ -56,7 +56,13 @@
     .site-foot { margin-top: 2.5rem; text-align: center; font-size: .85rem; font-weight: 600; color: var(--muted); }
     .site-foot a { color: inherit; text-decoration: none; }
     .site-foot a:hover { color: var(--text); }
-    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    @media (min-width: 761px) {
+        .card { padding: 48px 40px 44px; }
+        .motif { height: 104px; margin-bottom: 24px; }
+        .motif > div { zoom: 1.5; }
+        h2 { font-size: 2rem; margin-bottom: 10px; }
+        .card p { font-size: 1.05rem; }
+    }
     @media (max-width: 480px) {
         .fbk-open .t { display: none; }
         body { padding: 2rem 1rem 3rem; }
@@ -85,7 +91,7 @@
             <p>Use all four digits to make 10. New daily puzzle, or play unlimited.</p>
         </a>
         <a href="/quizzes/" class="card">
-            <div class="motif" aria-hidden="true"><div class="rounds"><i style="background:#F6891F">T</i><i style="background:#3f7894"><svg viewBox="0 0 24 24"><path d="M3 18l6-10 4 6 2-3 6 7z"/></svg></i><i style="background:#2b8fa3"><svg viewBox="0 0 24 24"><path d="M3 8q2.25-3 4.5 0t4.5 0 4.5 0 4.5 0M3 13q2.25-3 4.5 0t4.5 0 4.5 0 4.5 0M3 18q2.25-3 4.5 0t4.5 0 4.5 0 4.5 0"/></svg></i><i style="background:#9c80a6"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.5A4 4 0 0 1 12 8a4 4 0 0 1 8 1.5C20 15 12 20 12 20z"/></svg></i></div></div>
+            <div class="motif" aria-hidden="true"><div class="rounds"><i style="background:#F6891F">T</i><i style="background:#3f7894"><svg viewBox="0 0 24 24"><path d="M3 18l6-10 4 6 2-3 6 7z"/></svg></i><i style="background:#2b8fa3"><svg viewBox="0 0 24 24"><path d="M3 8q2.25-3 4.5 0t4.5 0 4.5 0 4.5 0M3 13q2.25-3 4.5 0t4.5 0 4.5 0 4.5 0M3 18q2.25-3 4.5 0t4.5 0 4.5 0 4.5 0"/></svg></i><i style="background:#9c80a6"><svg viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg></i></div></div>
             <h2>Quizzes</h2>
             <p>Name every train station, beach, mountain suburb or album track.</p>
         </a>
