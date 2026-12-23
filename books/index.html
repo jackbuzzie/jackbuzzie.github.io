@@ -50,7 +50,7 @@
   header .back { margin: 0 -10px 0 -10px; }
   header h1 { margin-right: auto; }
   .hdr-actions { display: flex; gap: 4px; }
-  .ghost { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .85rem; font-weight: 600; color: var(--muted); background: none; border: none; border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+  .ghost { text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .85rem; font-weight: 600; color: var(--muted); background: none; border: none; border-radius: 10px; padding: 8px 10px; cursor: pointer; }
   .ghost:hover { color: var(--text); background: rgba(0,0,0,.05); }
   .ghost svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .ghost[hidden] { display: none; }
@@ -113,10 +113,16 @@
   .opts label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
   .opts input { accent-color: var(--star); }
   .opts .sp { flex: 1; }
-  .saves { display: flex; gap: 8px; margin-left: auto; }
+  .find { font: inherit; font-size: .82rem; font-weight: 600; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; flex: 1 1 190px; min-width: 0; margin-left: auto; -webkit-appearance: none; appearance: none; }
+  .toolbar .chips { flex: 1 1 100%; }
+  @media (min-width: 861px) { .find { max-width: 280px; } }
+  .find:focus { outline: 2px solid var(--star); outline-offset: 1px; }
+  .find::placeholder { color: var(--muted); opacity: 1; }
+  .saves { display: flex; gap: 8px; }
   .saves .btn:disabled { opacity: .55; cursor: default; }
   .story { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .story img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 208px); align-self: center; border-radius: 10px; border: 1px solid var(--line); }
+  .story img { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 254px); align-self: center; border-radius: 10px; border: 1px solid var(--line); }
+  .shapes { display: flex; justify-content: center; gap: 6px; }
   .story .row { display: flex; gap: 8px; }
   .cond { display: flex; gap: 6px; align-items: center; justify-content: center; font-size: .85rem; font-weight: 600; color: var(--muted); cursor: pointer; }
   .cond input { accent-color: var(--star); }
@@ -205,7 +211,9 @@
     header h1 { font-size: 1.6rem; }
     .ghost .t, #newBtn { display: none; }
     .new-list { display: inline-flex; }
-    .chips { flex-basis: 100%; }
+    .range { flex: 1 1 100%; }
+    .range input { flex: 1; min-width: 0; }
+    .find { flex: 1 1 100%; font-size: 1rem; }   /* iPhones zoom in on anything smaller */
     .saves { flex: 1 1 100%; }
     .saves .btn { flex: 1; }
     .tier { grid-template-columns: 1fr; gap: 6px; }
@@ -245,7 +253,7 @@
     <h2>See your Goodreads library grouped by rating</h2>
     <form class="lookup" id="lookup" novalidate>
       <input type="text" id="who" placeholder="goodreads.com/user/show/12345678" aria-label="Goodreads username, profile link or user ID" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button class="btn primary" id="go" type="submit">Make my tier list</button>
+      <button class="btn primary" id="go" type="submit">Create</button>
     </form>
     <div class="err" id="err" role="alert"></div>
     <p class="why"><span id="hint">Paste your Goodreads profile link or user ID.</span></p>
@@ -274,9 +282,9 @@
       </div>
       <div class="stats" id="stats"></div>
       <button class="btn new-list" id="newBtn2" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New list</button>
+      <input class="find" id="find" type="search" placeholder="Titles, authors" aria-label="Filter by title or author, with commas between several" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
       <div class="saves">
-        <button class="btn" id="storyBtn" type="button">Story image</button>
-        <button class="btn primary" id="saveBtn" type="button">Download image</button>
+        <button class="btn primary" id="storyBtn" type="button">Download</button>
       </div>
       <div class="opts">
         <label><input type="checkbox" id="optUnrated"> Show unrated books</label>
@@ -330,8 +338,13 @@
   </div>
 </div>
 <div class="scrim" id="storyScrim" hidden>
-  <div class="card story" role="dialog" aria-modal="true" aria-label="Your story image">
-    <img id="storyImg" alt="Preview of your tier list as a story">
+  <div class="card story" role="dialog" aria-modal="true" aria-label="Your image">
+    <div class="shapes" id="shapes" role="group" aria-label="Shape">
+      <button class="chip" type="button" data-shape="story">Story</button>
+      <button class="chip" type="button" data-shape="post">Post</button>
+      <button class="chip" type="button" data-shape="full">Full</button>
+    </div>
+    <img id="storyImg" alt="Preview of your tier list image">
     <label class="cond" id="condWrap"><input type="checkbox" id="optCond"> Condense tiers with 1 book</label>
     <div class="row">
       <button class="btn" id="storyClose" type="button">Close</button>
@@ -419,6 +432,7 @@
         rating,
         read: parseDate(g('date read')),
         added: parseDate(g('date added')),
+        tags: g('bookshelves').split(',').map(s => s.trim()).filter(s => s && !['read', 'to-read', 'currently-reading'].includes(s)),
         pages: g('number of pages'),
         year: g('original publication year') || g('year published'),
       });
@@ -527,7 +541,7 @@
       setUrl(); show();
     } catch (e) {
       if (!quiet) $('err').textContent = e.message === 'timeout' ? "Goodreads didn't answer. Try again in a moment." : "Couldn't find any books there. Check the link, and that the profile is public on Goodreads.";
-    } finally { $('go').disabled = false; $('go').textContent = 'Make my tier list'; }
+    } finally { $('go').disabled = false; $('go').textContent = 'Create'; }
   }
   $('lookup').addEventListener('submit', async e => {
     e.preventDefault();
@@ -539,7 +553,7 @@
       $('go').disabled = true; $('go').textContent = 'Loading…'; $('err').textContent = '';
       const found = await resolveName(nick);
       if (found) return lookup(found);
-      $('go').disabled = false; $('go').textContent = 'Make my tier list';
+      $('go').disabled = false; $('go').textContent = 'Create';
       if (found === null) { $('err').textContent = `No Goodreads user called "${nick}". Usernames can differ from display names, so try your profile link instead.`; return; }
     }
     if (isNick) $('err').innerHTML = `Usernames need one extra step: open <a href="https://www.goodreads.com/${encodeURIComponent(nick)}" target="_blank" rel="noopener">goodreads.com/${esc(nick)}</a>, then paste the address it takes you to.`;
@@ -609,7 +623,15 @@
   }
 
   /* ---------- filter ---------- */
+  // What's typed in the filter box. Commas separate searches, and a book needs to match any one of them:
+  // every word in its title and author, or the start of one of its Goodreads tags (only exports have those)
+  let find = [];
+  const plain = s => s.normalize('NFKD').replace(/[\u0300-\u036f'’.]/g, '').replace(/[\s-]+/g, ' ').trim().toLowerCase();
+  let findTimer;
+  $('find').oninput = () => { clearTimeout(findTimer); findTimer = setTimeout(() => { find = $('find').value.split(',').map(plain).filter(Boolean); renderTiers(); }, 150); };
+  $('find').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
   function inFilter(b) {
+    if (find.length) { const s = plain(b.title + ' ' + b.author), tags = (b.tags || []).map(plain); if (!find.some(f => f.split(' ').every(w => s.includes(w)) || tags.some(x => x.startsWith(f)))) return false; }
     if (opts.unrated === false && !rated(b)) return false;
     if (filter.kind === 'all') return true;
     const d = when(b); if (!d) return false;
@@ -654,7 +676,7 @@
   }
   function renderTiers() {
     const list = books.filter(inFilter), groups = grouped(list);
-    if (!saving) $('saveBtn').disabled = $('storyBtn').disabled = !list.length;
+    if (!saving) $('storyBtn').disabled = !list.length;
 
     const box = $('tiers'); box.innerHTML = '';
     let shown = 0;
@@ -670,18 +692,19 @@
       for (const b of g) shelf.appendChild(bookEl(b));
       box.appendChild(row);
     }
-    if (!shown) box.innerHTML = `<div class="empty-note">${filter.kind === 'all' ? 'No rated books to show.' : 'No books to show for this period.'}</div>`;
+    if (!shown) box.innerHTML = `<div class="empty-note">${find.length ? 'No matches' : filter.kind === 'all' ? 'No rated books to show.' : 'No books to show for this period.'}</div>`;
 
     const r = list.filter(b => rated(b) > 0);
     const avg = r.length ? (r.reduce((s, b) => s + rated(b), 0) / r.length) : 0;
-    $('stats').innerHTML = `<b>${list.length}</b> book${list.length === 1 ? '' : 's'}${r.length ? ` | avg <b>${avg.toFixed(2)}</b>` : ''}`;
+    $('stats').innerHTML = `<b>${list.length}</b> book${list.length === 1 ? '' : 's'}${r.length ? ` | average <b>${avg.toFixed(2)}</b>` : ''}`;
     if (who) { $('undated').innerHTML = books.length >= 100 ? 'Latest 100 books added | <button type="button" class="link">import your export</button> for all books and dates' : '<button type="button" class="link">Import your export</button> to filter by date'; return; }
     const undated = books.filter(b => !when(b)).length;
     $('undated').textContent = filter.kind !== 'all' && undated ? `${undated} book${undated === 1 ? ' has' : 's have'} no date and only show in All time` : '';
   }
   function render() { renderChips(); renderTiers(); }
   function show() {
-    $('importView').hidden = true; $('listView').hidden = false; $('newBtn').hidden = false;
+    $('importView').hidden = true; $('listView').hidden = false; $('newBtn').hidden = false; $('find').value = ''; find = [];
+    $('find').placeholder = books.some(b => b.tags && b.tags.length) ? 'Titles, authors, tags' : 'Titles, authors';
     $('h1').textContent = document.title = who && who.name ? who.name.toLowerCase() + "'s tier list" : "jackbuzzie's tier list";
     render();
   }
@@ -727,7 +750,8 @@
     return '';
   }
   const F = (w, s) => `${w} ${s}px "Plus Jakarta Sans", sans-serif`;
-  const subText = () => [$('stats').textContent, periodText()].filter(Boolean).join(' | ');
+  const findText = () => find.length ? $('find').value.split(',').map(s => s.trim()).filter(Boolean).join(', ').toLowerCase() : '';
+  const subText = () => [findText(), $('stats').textContent, find.length && who ? '' : periodText()].filter(Boolean).join(' | ');
   async function loadArt(list, progress) {
     await Promise.all([800, 700, 600].map(w => document.fonts.load(F(w, 20)))).catch(() => {});
     // covers still being looked up: give them up to a minute
@@ -829,10 +853,10 @@
     return out;
   }
 
-  // 1080 x 1920 for stories: covers as big as will fit. TOP and END stay clear of what Instagram draws over a story:
+  // 1080 x 1350 for posts, or 1080 x 1920 for stories: covers as big as will fit. TOP and END stay clear of what Instagram draws over a story:
   // the progress bar and account name above, the caption and (on shorter phones) the reply bar below
-  function drawStory(list, art) {
-    const full = rowsFor(list).filter(r => r.books.length), rows = opts.condense === false ? full : condense(full), W = 1080, H = 1920, M = 28, P = 14, LBL = 184, IN = 3, TOP = 190, END = 1720, HEAD = 120, FOOT = 52;
+  function drawStory(list, art, post) {
+    const full = rowsFor(list).filter(r => r.books.length), rows = opts.condense === false ? full : condense(full), W = 1080, H = post ? 1350 : 1920, M = 28, P = 14, LBL = 184, IN = 3, TOP = post ? 24 : 190, END = post ? 1334 : 1720, HEAD = 120, FOOT = 52;
     const sx = M + P + LBL, sw = W - M - P - sx, room = END - TOP - HEAD - FOOT - 12;
     const GAPY = 6, most = Math.floor(room / rows.length) - GAPY;
     const capF = bw => Math.min(22, bw * 0.4), line = (r, bw) => bw * 1.5 + (r.mix ? capF(bw) + 5 : 0);   // a condensed row has a rating under each cover
@@ -874,54 +898,50 @@
     g.textAlign = 'center'; p.text('jackbuzzie.com/books', W / 2, y + 6 + 40, F(700, 26), C('muted'));
     return p.blob();
   }
-  const fileName = extra => ([$('h1').textContent, !who && filter.kind !== 'all' ? periodText() : '', extra].join(' ').normalize('NFKD').replace(/['’\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'tier-list') + '.png';
+  const fileName = extra => ([$('h1').textContent, findText(), !who && filter.kind !== 'all' ? periodText() : '', extra].join(' ').normalize('NFKD').replace(/['’\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'tier-list') + '.png';
   function saveBlob(blob, name) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
   async function makeImage(btn, label, draw, use) {
     const list = books.filter(inFilter); if (saving || !list.length) return;
-    let after = label; saving = true; $('saveBtn').disabled = $('storyBtn').disabled = true; btn.textContent = 'Getting covers…';
+    let after = label; saving = true; $('storyBtn').disabled = true; btn.textContent = 'Getting covers…';
     try {
       const art = await loadArt(list, n => { btn.textContent = `Covers ${n}/${list.length}`; });
       const blob = draw(list, art);
       if (!use(blob, list, art)) for (const im of art.values()) if (im) im.close();
     } catch (e) { after = "Couldn't make it, try again"; }
-    saving = false; btn.textContent = after; $('saveBtn').disabled = $('storyBtn').disabled = !books.filter(inFilter).length;
+    saving = false; btn.textContent = after; $('storyBtn').disabled = !books.filter(inFilter).length;
   }
-  $('saveBtn').addEventListener('click', () => makeImage($('saveBtn'), 'Download image', drawList, blob => {
-    saveBlob(blob, fileName('')); if (window.gcEvent) gcEvent('Download');
-  }));
-
-  // story preview: phones only open the share menu straight after a tap, so sharing gets its own button
+  // Image preview. Phones only open the share menu straight after a tap, so sharing gets its own button.
   // iPhone downloads land in Files; only the share menu's Save Image (or holding the picture) reaches Photos
   const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const HOLD = 'Hold the picture, then tap Save to Photos';
-  // on phones the story image is the only one: it goes to Photos, while a plain download is just a file
-  if (IOS || /Android/.test(navigator.userAgent)) { $('saveBtn').hidden = true; $('storyBtn').classList.add('primary'); $('storyBtn').textContent = 'Save or share image'; }
-  const STORY = $('storyBtn').textContent;
-  let story = null, storyFrom = null;
+  const PHONE = IOS || /Android/.test(navigator.userAgent), HOLD = 'Hold the picture, then tap Save to Photos';
+  if (PHONE) $('storyBtn').textContent = 'Save or share image'; else $('storySave').textContent = 'Download';
+  const LABEL = $('storyBtn').textContent, shapes = [...$('shapes').children];
+  let story = null, storyFrom = null, shape = PHONE ? 'story' : 'full';
+  const draw = (list, art) => shape === 'full' ? drawList(list, art) : drawStory(list, art, shape === 'post');
   function setStory(blob) {
     if ($('storyImg').src) URL.revokeObjectURL($('storyImg').src);
-    story = new File([blob], fileName('story'), { type: 'image/png' }); $('storyImg').src = URL.createObjectURL(story);
+    story = new File([blob], fileName(shape === 'full' ? '' : shape), { type: 'image/png' }); $('storyImg').src = URL.createObjectURL(story);
+    for (const b of shapes) { b.classList.toggle('on', b.dataset.shape === shape); b.setAttribute('aria-pressed', b.dataset.shape === shape); }
+    $('condWrap').hidden = shape === 'full' || !condense(rowsFor(storyFrom.list).filter(r => r.books.length)).some(r => r.mix);
   }
-  $('storyBtn').addEventListener('click', () => makeImage($('storyBtn'), STORY, drawStory, (blob, list, art) => {
-    storyFrom = { list, art }; setStory(blob);
-    $('condWrap').hidden = !condense(rowsFor(list).filter(r => r.books.length)).some(r => r.mix); $('optCond').checked = opts.condense !== false;
-    $('storyShare').hidden = !(navigator.canShare && navigator.canShare({ files: [story] }));
+  const redraw = () => setStory(draw(storyFrom.list, storyFrom.art));
+  $('storyBtn').addEventListener('click', () => makeImage($('storyBtn'), LABEL, draw, (blob, list, art) => {
+    storyFrom = { list, art }; setStory(blob); $('optCond').checked = opts.condense !== false;
+    $('storyShare').hidden = !PHONE || !(navigator.canShare && navigator.canShare({ files: [story] }));
     $('storySave').classList.toggle('primary', $('storyShare').hidden);
     if (IOS) {
       $('storySave').hidden = true; $('shareLabel').textContent = 'Save or share'; $('iosTip').hidden = false;
       $('iosTip').textContent = $('storyShare').hidden ? HOLD : 'Tap Save Image to put it in your photos';
     }
     $('storyScrim').hidden = false; $(!$('storyShare').hidden ? 'storyShare' : IOS ? 'storyClose' : 'storySave').focus();
-    if (window.gcEvent) gcEvent('Story');
-    return true;   // the covers are kept until the preview closes, so the switch can redraw
+    if (window.gcEvent) gcEvent('Download');
+    return true;   // the covers are kept until the preview closes, so the shape and switch can redraw
   }));
-  $('optCond').onchange = e => {
-    opts.condense = e.target.checked; LS.set('opts', opts);
-    setStory(drawStory(storyFrom.list, storyFrom.art));
-  };
+  for (const b of shapes) b.onclick = () => { shape = b.dataset.shape; redraw(); };
+  $('optCond').onchange = e => { opts.condense = e.target.checked; LS.set('opts', opts); redraw(); };
   function closeStory() { $('storyScrim').hidden = true; URL.revokeObjectURL($('storyImg').src); $('storyImg').removeAttribute('src'); for (const im of storyFrom.art.values()) if (im) im.close(); story = storyFrom = null; $('storyBtn').focus(); }
   $('storyClose').onclick = closeStory;
   $('storySave').onclick = () => saveBlob(story, story.name);
