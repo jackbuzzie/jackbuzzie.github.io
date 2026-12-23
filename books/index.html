@@ -116,6 +116,16 @@
   .find { font: inherit; font-size: .82rem; font-weight: 600; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; flex: 1 1 190px; min-width: 0; margin-left: auto; -webkit-appearance: none; appearance: none; }
   .toolbar .chips { flex: 1 1 100%; }
   @media (min-width: 861px) { .find { max-width: 280px; } }
+  .findwrap { position: relative; display: flex; align-items: center; gap: 4px; flex: 1 1 220px; min-width: 0; margin-left: auto; }
+  .findwrap .find { flex: 1 1 0; max-width: none; }
+  .infobtn { flex: none; width: 36px; height: 36px; margin-right: -6px; padding: 0; display: grid; place-items: center; color: var(--muted); background: none; border: none; border-radius: 10px; cursor: pointer; }
+  .infobtn:hover, .infobtn[aria-expanded="true"] { color: var(--text); background: var(--chip); }
+  .infobtn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .findhelp { position: absolute; z-index: 10; top: calc(100% + 8px); right: 0; width: min(290px, 100%); min-width: 270px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.16); font-size: .85rem; }
+  .findhelp[hidden] { display: none; }
+  .findhelp p { margin: 10px 0 0; font-size: .78rem; color: var(--muted); }
+  @media (min-width: 861px) { .findwrap { max-width: 320px; } }
+  @media (max-width: 600px) { .findwrap { flex: 1 1 100%; } }
   .find:focus { outline: 2px solid var(--star); outline-offset: 1px; }
   .find::placeholder { color: var(--muted); opacity: 1; }
   .saves { display: flex; gap: 8px; }
@@ -282,7 +292,11 @@
       </div>
       <div class="stats" id="stats"></div>
       <button class="btn new-list" id="newBtn2" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New list</button>
-      <input class="find" id="find" type="search" placeholder="Titles, authors" aria-label="Filter by title or author, with commas between several" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+      <div class="findwrap"><input class="find" id="find" type="search" placeholder="Title, author, tag" aria-label="Filter by title, author or tag, with commas between several" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button class="infobtn" id="findInfo" type="button" aria-label="How to filter" aria-expanded="false" aria-controls="findHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg></button>
+        <div class="findhelp" id="findHelp" hidden>
+          <div>Use commas to show more than one, e.g. <b>harry potter, c.s. lewis</b></div>
+          <p id="tagNote">Tags need an imported Goodreads export.</p>
+        </div></div>
       <div class="saves">
         <button class="btn primary" id="storyBtn" type="button">Download</button>
       </div>
@@ -629,6 +643,10 @@
   const plain = s => s.normalize('NFKD').replace(/[\u0300-\u036f'’.]/g, '').replace(/[\s-]+/g, ' ').trim().toLowerCase();
   let findTimer;
   $('find').oninput = () => { clearTimeout(findTimer); findTimer = setTimeout(() => { find = $('find').value.split(',').map(plain).filter(Boolean); renderTiers(); }, 150); };
+  const showFindHelp = on => { $('findHelp').hidden = !on; $('findInfo').setAttribute('aria-expanded', on); };
+  $('findInfo').onclick = () => showFindHelp($('findHelp').hidden);
+  document.addEventListener('click', e => { if (!e.target.closest('#findInfo, #findHelp')) showFindHelp(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') showFindHelp(false); });
   $('find').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
   function inFilter(b) {
     if (find.length) { const s = plain(b.title + ' ' + b.author), tags = (b.tags || []).map(plain); if (!find.some(f => f.split(' ').every(w => s.includes(w)) || tags.some(x => x.startsWith(f)))) return false; }
@@ -704,7 +722,7 @@
   function render() { renderChips(); renderTiers(); }
   function show() {
     $('importView').hidden = true; $('listView').hidden = false; $('newBtn').hidden = false; $('find').value = ''; find = [];
-    $('find').placeholder = books.some(b => b.tags && b.tags.length) ? 'Titles, authors, tags' : 'Titles, authors';
+    $('tagNote').hidden = books.some(b => b.tags && b.tags.length);
     $('h1').textContent = document.title = who && who.name ? who.name.toLowerCase() + "'s tier list" : "jackbuzzie's tier list";
     render();
   }
