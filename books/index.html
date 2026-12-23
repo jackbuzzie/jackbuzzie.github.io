@@ -10,20 +10,19 @@
 <meta property="og:title" content="jackbuzzie's tier list">
 <meta property="og:description" content="Turn your Goodreads ratings into a tier list.">
 <meta property="og:url" content="https://jackbuzzie.com/books/">
-<meta property="og:image" content="https://jackbuzzie.com/previews/books.png">
+<meta property="og:image" content="https://jackbuzzie.com/previews/books.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="jackbuzzie's tier list">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="jackbuzzie's tier list">
 <meta name="twitter:description" content="Turn your Goodreads ratings into a tier list.">
-<meta name="twitter:image" content="https://jackbuzzie.com/previews/books.png">
+<meta name="twitter:image" content="https://jackbuzzie.com/previews/books.png?v=2">
 <link rel="icon" href="/icons/books.svg" type="image/svg+xml">
 <link rel="icon" href="/icons/books-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="/icons/books-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="/icons/books.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/barlow.css">
 <style>
   :root {
     --bg: #f8f9fa;
@@ -40,13 +39,13 @@
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: Barlow, sans-serif;
     background: var(--bg); color: var(--text);
     min-height: 100vh; padding: 3.5rem 2rem 4rem;
   }
   .container { max-width: 1000px; margin: 0 auto; }
   header { margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  header h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.035em; }
+  header h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -.01em; }
   header .back { margin: 0 -10px 0 -10px; }
   header h1 { margin-right: auto; }
   .hdr-actions { display: flex; gap: 4px; }
@@ -60,7 +59,7 @@
   /* ---------- import ---------- */
   .intro { padding: 30px 28px 28px; text-align: center; }
   .intro .motif { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; }
-  .intro h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.045em; margin-bottom: 8px; }
+  .intro h2 { font-size: 1.5rem; font-weight: 800; letter-spacing: -.01em; margin-bottom: 8px; }
   .intro > p { font-size: .95rem; line-height: 1.55; color: var(--muted); font-weight: 500; max-width: 52ch; margin: 0 auto; }
   .steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin: 24px 0 22px; text-align: left; counter-reset: s; }
   .steps li { counter-increment: s; background: var(--bg); border-radius: 14px; padding: 14px 14px 14px 46px; position: relative; font-size: .88rem; line-height: 1.5; font-weight: 500; color: var(--muted); }
@@ -69,7 +68,7 @@
   .steps a { color: var(--text); font-weight: 700; text-underline-offset: 3px; }
   .drop { display: block; border: 2px dashed rgba(0,0,0,.14); border-radius: 16px; padding: 26px 16px; cursor: pointer; transition: border-color .15s, background .15s; }
   .drop:hover, .drop.over { border-color: var(--star); background: rgba(239,91,74,.05); }
-  .drop strong { display: block; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em; }
+  .drop strong { display: block; font-size: 1.05rem; font-weight: 800; letter-spacing: -.01em; }
   .drop span { display: block; margin-top: 4px; font-size: .85rem; color: var(--muted); font-weight: 500; }
   .drop input { display: none; }
   .lookup { display: flex; gap: 8px; max-width: 560px; margin: 22px auto 0; }
@@ -87,7 +86,7 @@
   .fine li::before { content: "\2022"; margin-right: 7px; }
   .intro > .fine.line { text-align: center; }
   .help { padding: 24px; width: 100%; max-width: 420px; }
-  .help h2 { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.04em; }
+  .help h2 { font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; }
   .help .steps { grid-template-columns: 1fr; gap: 8px; margin: 16px 0; }
   .help .btn { width: 100%; padding: 12px; }
   @media (max-width: 600px) { .lookup { flex-direction: column; } }
@@ -194,14 +193,14 @@
   .editor .cov { width: 92px; height: 140px; }
   .editor .cov .book { width: 92px; height: 140px; cursor: default; transform: none; }
   .editor .cov .book .ph { font-size: 11px; }
-  .editor h3 { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
+  .editor h3 { font-size: 1.1rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
   .editor .by { font-size: .85rem; color: var(--muted); font-weight: 600; margin-top: 3px; }
   .editor .meta { font-size: .78rem; color: var(--muted); font-weight: 500; margin-top: 8px; line-height: 1.5; }
   .editor .rate { grid-column: 1 / -1; }
   .editor .big-stars { display: flex; gap: 4px; justify-content: center; touch-action: none; cursor: pointer; user-select: none; }
   .editor .big-stars .star { width: 40px; height: 40px; }
   .editor .big-stars .star .clip svg { width: 40px; height: 40px; }
-  .editor .val { text-align: center; margin-top: 8px; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.04em; }
+  .editor .val { text-align: center; margin-top: 8px; font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; }
   .editor .val small { font-size: .8rem; font-weight: 600; color: var(--muted); letter-spacing: 0; display: block; }
   .steppers { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
   .btn { font: inherit; font-size: .85rem; font-weight: 700; border: none; border-radius: 10px; padding: 9px 14px; background: var(--chip); color: var(--text); cursor: pointer; }
@@ -767,7 +766,7 @@
     if (filter.kind === 'range') return filter.from && filter.to ? `${filter.from} to ${filter.to}` : filter.from ? `since ${filter.from}` : filter.to ? `up to ${filter.to}` : '';
     return '';
   }
-  const F = (w, s) => `${w} ${s}px "Plus Jakarta Sans", sans-serif`;
+  const F = (w, s) => `${w} ${s}px Barlow, sans-serif`;
   const findText = () => find.length ? $('find').value.split(',').map(s => s.trim()).filter(Boolean).join(', ').toLowerCase() : '';
   const subText = () => [findText(), $('stats').textContent, find.length && who ? '' : periodText()].filter(Boolean).join(' | ');
   async function loadArt(list, progress) {

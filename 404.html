@@ -29,8 +29,7 @@
 <link rel="icon" href="/icons/home-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="/icons/home-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="/icons/home.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/barlow.css">
 <style>
     :root { --bg: #f8f9fa; --text: #1a1a1a; --muted: #5f666d; --card: #ffffff; --line: rgba(0,0,0,.07); --accent: #1a1a1a; --on: #fff; }
     @media (prefers-color-scheme: dark) {
@@ -38,7 +37,7 @@
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-        font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text);
+        font-family: Barlow, sans-serif; background: var(--bg); color: var(--text);
         min-height: 100vh; padding: 3.5rem 2rem 4rem; display: flex; align-items: center; justify-content: center;
     }
     .card { max-width: 520px; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 32px 28px; }
@@ -48,7 +47,7 @@
         display: flex; align-items: center; justify-content: center; font-size: 1.7rem; font-weight: 800;
     }
     .kind { font-size: .82rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
-    h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; margin-bottom: 20px; }
+    h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; margin-bottom: 20px; }
     p { font-size: .98rem; line-height: 1.55; color: var(--muted); margin-bottom: 22px; }
     a.btn {
         display: inline-block; text-decoration: none; font-weight: 700; font-size: .95rem; color: var(--on);
