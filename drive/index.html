@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Drive Sydney (Beta)</title>
+<title>Drive (Beta)</title>
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--g:#00693e;--d:#00492b;--w:#fff;--y:#ffcf1a;--r:#d3202a;--ink:#14231b;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--rr:env(safe-area-inset-right,0px)}
@@ -64,12 +64,12 @@ h1{margin:0 0 16px;font-weight:800;font-size:clamp(34px,8vw,44px);line-height:1;
 <div class="find"><input id="q" type="search" placeholder="Address or place" aria-label="Address or place" autocomplete="off" spellcheck="false"><div class="list" id="qL"></div></div>
 <button id="mapX">Close</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
 <div id="pick" class="sign" hidden><div id="pickT"></div><div id="pickS"></div><div class="go"><button id="bGo" class="main">Drive there</button><button id="bJump">Jump there</button></div></div></div>
-<div id="menu" hidden><div class="sign"><h1>Drive Sydney <small class="beta">Beta</small></h1>
+<div id="menu" hidden><div class="sign"><h1>Drive <small class="beta">Beta</small></h1>
 <div class="find"><input id="from" type="search" placeholder="Address or place (optional)" aria-label="Start at an address or place" autocomplete="off" spellcheck="false"><div class="list" id="fromL"></div></div>
 <div class="row"><div id="kinds"></div><div id="paints"></div></div>
 <div class="go"><button id="bDrive" class="main">Drive<small>Go anywhere</small></button><button id="bPizza">Pizza run<small id="best"></small></button></div>
 <p class="src">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>, Microsoft | Addresses: G-NAF © Geoscape Australia | <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain</a></p></div></div>
 <div id="over" hidden><div class="sign"><h1 id="overT"></h1><div id="overB"></div><div class="go"><button id="again" class="main">Go again</button><button id="toMenu">Menu</button></div></div></div>
-<div id="load"><div><h1>Drive Sydney <small class="beta">Beta</small></h1><span><i id="bar"></i></span><p id="loadT">Loading the map</p></div></div>
+<div id="load"><div><h1>Drive <small class="beta">Beta</small></h1><span><i id="bar"></i></span><p id="loadT">Loading the map</p></div></div>
 <script src="three.min.js"></script><script src="world.js"></script><script src="game.js"></script>
 </body></html>
