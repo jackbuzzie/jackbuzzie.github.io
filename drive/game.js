@@ -246,7 +246,7 @@ function camera(dt, t) {
 }
 
 /* ---------- menu and controls ---------- */
-function begin(mode) { audio(); ac?.resume?.(); if (!mode.pizza && startAt) placeAt(startAt.x, startAt.z); $('menu').hidden = $('over').hidden = true; document.body.classList.add('driving'); state = 'drive'; run.on = false; $('run').hidden = true; setDest(null); if (mode.pizza) startRun(); if (!coarse && !store.get('told2')) { $('help').hidden = false; store.set('told2', 1); setTimeout(() => $('help').hidden = true, 9000); } }
+function begin(mode) { tiltStart(); audio(); ac?.resume?.(); if (!mode.pizza && startAt) placeAt(startAt.x, startAt.z); $('menu').hidden = $('over').hidden = true; document.body.classList.add('driving'); state = 'drive'; run.on = false; $('run').hidden = true; setDest(null); if (mode.pizza) startRun(); if (!coarse && !store.get('told2')) { $('help').hidden = false; store.set('told2', 1); setTimeout(() => $('help').hidden = true, 9000); } }
 let startAt = null; const swatch = () => { [...$('kinds').children].forEach((b, i) => b.setAttribute('aria-pressed', i === me.kind)); [...$('paints').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === me.paint)); };
 function menu() { state = 'menu'; run.on = false; setDest(null); document.body.classList.remove('driving'); $('menu').hidden = false; $('over').hidden = true; $('run').hidden = true; $('best').textContent = store.get('best') ? `Best $${store.get('best')}` : 'Beat the clock'; }
 function cycleCam() { look.yaw = look.pitch = 0; look.zoom = 1; camMode = (camMode + 1) % 3; me.body.visible = camMode !== 2; me.wheels.forEach(w => w.p.visible = camMode !== 2); cam.userData.snap = true; }
@@ -273,7 +273,7 @@ function controls() {
 let last = 0, slow = 0, frames = 0;
 function frame(ms) {
   requestAnimationFrame(frame); const raw = Math.min(.25, (ms - last) / 1000 || .016), dt = Math.min(.1, raw); last = ms; if (document.hidden) return;
-  if (!mapOpen) { const n = Math.ceil(dt / .017); for (let i = 0; i < n; i++) drive(dt / n); clock += dt; stepSignals(); stepTraffic(dt); stepTrains(dt); stepRun(dt); camera(dt, ms / 1000); }
+  if (!mapOpen && !turned()) { const n = Math.ceil(dt / .017); for (let i = 0; i < n; i++) drive(dt / n); clock += dt; stepSignals(); stepTraffic(dt); stepTrains(dt); stepRun(dt); camera(dt, ms / 1000); }
   streamChunks(me.x + me.vx * 2, me.z + me.vz * 2, 5); if (state !== 'menu') hud(dt); stepSound(dt); if (!mapOpen) renderer.render(scene, cam);
   // hold a playable frame rate by lowering resolution, then range
   if (++frames > 90 && !mapOpen) { slow = slow * .96 + raw * .04; if (slow > .03) { if (pr > .8) { pr = Math.max(.75, pr * .8); size(); } else if (Q.mid > 2) { Q.mid = 2; Q.far = 6; scene.fog.far = 1900; } else if (renderer.shadowMap.enabled && sun.castShadow) sun.castShadow = false; frames = 0; slow = 0; } }
@@ -286,6 +286,24 @@ async function start(old) {
   if (old && old.x !== undefined) { me.x = old.x; me.z = old.z; me.h = camYaw = old.h; me.y = surfaceH(me.x, me.z, 1e9); setTime(old.time || 0); }
   for (let i = 0; i < 60 && streamChunks(me.x, me.z, 60) > 260; i++) await tick(90 + i / 6);
   for (const c of cars) spawn(c, true); $('load').hidden = true; menu(); if (old?.state === 'drive') { $('menu').hidden = true; document.body.classList.add('driving'); state = 'drive'; } requestAnimationFrame(frame);
+}
+/* ---------- tilt steering (phones) ---------- */
+const portrait = matchMedia('(orientation:portrait)');
+const turned = () => coarse && state === 'drive' && portrait.matches;
+let tiltOn = false;
+function onTilt(e) {
+  if (e.beta == null || e.gamma == null) return;
+  if (!tiltOn) { tiltOn = true; document.body.classList.add('tilt'); }
+  const r = Math.PI / 180, b = e.beta * r, c = e.gamma * r, a = (screen.orientation?.angle ?? window.orientation ?? 0) * r;
+  // how far "down" has swung toward the screen's right-hand side, which is the steering wheel angle
+  const side = Math.cos(b) * Math.sin(c) * Math.cos(a) + Math.sin(b) * Math.sin(a), deg = Math.asin(clamp(side, -1, 1)) / r;
+  touch.steer = portrait.matches ? 0 : Math.sign(deg) * clamp((Math.abs(deg) - 3) / 27, 0, 1);
+}
+function tiltStart() {
+  if (!coarse || !window.DeviceOrientationEvent) return;
+  addEventListener('deviceorientation', onTilt); // adding the same listener again does nothing
+  DeviceOrientationEvent.requestPermission?.().then(p => { if (p !== 'granted') toast('Tilt is off, so use the slider'); }, () => {}); // iPhones ask first
+  document.documentElement.requestFullscreen?.().then(() => screen.orientation.lock('landscape')).catch(() => {});
 }
 const step = dt => { drive(dt); clock += dt; stepSignals(); stepTraffic(dt); stepTrains(dt); };
 window.GAME = { me, look, step, camera, toast,  cars, trains, setDest, placeAt, search, renderer, keys, cam, run, setTime, cycleCam, get route() { return route; }, get state() { return state; } };
