@@ -44,6 +44,9 @@ h1{margin:0 0 16px;font-weight:800;font-size:clamp(34px,8vw,44px);line-height:1;
 .tilt #tSteer{display:none}.tilt #tGo{width:92px;height:128px;border-radius:14px 14px 22px 22px}.tilt #tStop{right:auto;left:calc(18px + var(--l));width:104px;height:96px}
 @media(orientation:portrait){.tilt.touch #speed{bottom:calc(166px + var(--b))}.tilt.touch #mini{bottom:calc(134px + var(--b))}}
 @media(orientation:landscape){.tilt.driving:not(.mapping) #speed{right:auto;left:50%;transform:translateX(-50%);bottom:calc(16px + var(--b))}}
+#tStick{display:none;right:calc(22px + var(--rr));width:150px;height:150px;border-radius:50%;border:3px solid #fff9}#tStick i{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px;border-radius:50%;background:#fff}
+.stick #tSteer,.stick #tGo,.stick #tStop{display:none}.stick #tStick{display:block}.stick.touch #mini{bottom:calc(22px + var(--b))}.stick.touch #speed{bottom:calc(188px + var(--b))}
+@media(max-height:460px){.stick.touch #mini{bottom:auto}}
 /* map */
 #mapw{position:fixed;inset:0;background:#b2cea0;color:var(--ink)}#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #mapw .find{position:absolute;left:calc(16px + var(--l));top:calc(16px + var(--t));width:min(360px,calc(100% - 118px))}#mapw .find input{box-shadow:0 4px 16px #0003}
@@ -65,7 +68,7 @@ h1{margin:0 0 16px;font-weight:800;font-size:clamp(34px,8vw,44px);line-height:1;
 <div id="run" class="hud sign" hidden><b id="runT"></b><span id="runS"></span></div>
 <div id="help" hidden>Arrows or WASD to drive | Drag to look around | Space handbrake | R back to road | M map</div>
 <div id="toast" role="status"></div>
-<div id="touch"><div id="tSteer"><i></i></div><button id="tStop">Brake</button><button id="tGo">Go</button></div>
+<div id="touch"><div id="tSteer"><i></i></div><div id="tStick"><i></i></div><button id="tStop">Brake</button><button id="tGo">Go</button></div>
 <div id="mapw" hidden><canvas id="map" aria-label="Map"></canvas>
 <div class="find"><input id="q" type="search" placeholder="Address or place" aria-label="Address or place" autocomplete="off" spellcheck="false"><div class="list" id="qL"></div></div>
 <button id="mapX">Close</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
@@ -73,7 +76,7 @@ h1{margin:0 0 16px;font-weight:800;font-size:clamp(34px,8vw,44px);line-height:1;
 <div id="menu" hidden><div class="sign"><h1>Drive <small class="beta">Beta</small></h1>
 <div class="find"><input id="from" type="search" placeholder="Address or place (optional)" aria-label="Start at an address or place" autocomplete="off" spellcheck="false"><div class="list" id="fromL"></div></div>
 <div class="row"><div id="kinds"></div><div id="paints"></div></div>
-<div class="row" id="steerRow"><span>Steering</span><div id="steers"><button type="button" data-v="tilt">Tilt</button><button type="button" data-v="slider">Slider</button></div></div>
+<div class="row" id="steerRow"><span>Steering</span><div id="steers"><button type="button" data-v="tilt">Tilt</button><button type="button" data-v="slider">Slider</button><button type="button" data-v="stick">Joystick</button></div></div>
 <div class="go"><button id="bDrive" class="main">Drive<small>Go anywhere</small></button><button id="bPizza">Pizza run<small id="best"></small></button></div>
 <p class="src">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>, Microsoft | Addresses: G-NAF © Geoscape Australia | <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain</a></p></div></div>
 <div id="over" hidden><div class="sign"><h1 id="overT"></h1><div id="overB"></div><div class="go"><button id="again" class="main">Go again</button><button id="toMenu">Menu</button></div></div></div>

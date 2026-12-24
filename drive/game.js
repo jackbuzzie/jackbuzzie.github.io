@@ -288,7 +288,7 @@ async function start(old) {
   for (const c of cars) spawn(c, true); $('load').hidden = true; menu(); if (old?.state === 'drive') { $('menu').hidden = true; document.body.classList.add('driving'); state = 'drive'; } requestAnimationFrame(frame);
 }
 /* ---------- tilt steering (phones) ---------- */
-let tiltOn = false, steerBy = store.get('steer') === 'slider' ? 'slider' : 'tilt';
+let tiltOn = false, steerBy = ['slider', 'stick'].includes(store.get('steer')) ? store.get('steer') : 'tilt';
 function onTilt(e) {
   if (steerBy !== 'tilt' || e.beta == null || e.gamma == null) return;
   if (!tiltOn) { tiltOn = true; document.body.classList.add('tilt'); }
@@ -305,9 +305,19 @@ function tiltStart() {
   addEventListener('deviceorientation', onTilt); // adding the same listener again does nothing
   DeviceOrientationEvent.requestPermission?.().then(p => { if (p !== 'granted') toast('Tilt is off, so use the slider'); }, () => {}); // iPhones ask first
 }
-function setSteer(v) { steerBy = v; store.set('steer', v); tiltOn = false; touch.steer = 0; document.body.classList.remove('tilt'); for (const b of $('steers').children) b.setAttribute('aria-pressed', b.dataset.v === v); }
+function setSteer(v) { steerBy = v; store.set('steer', v); tiltOn = false; touch.steer = touch.go = touch.stop = 0; document.body.classList.remove('tilt'); document.body.classList.toggle('stick', v === 'stick'); for (const b of $('steers').children) b.setAttribute('aria-pressed', b.dataset.v === v); }
 for (const b of $('steers').children) b.onclick = () => { setSteer(b.dataset.v); if (steerBy === 'tilt') tiltStart(); };
 setSteer(steerBy);
+/* joystick: sideways steers, up goes, down brakes then reverses */
+{
+  const pad = $('tStick'), knob = pad.firstElementChild;
+  const move = e => { const r = pad.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+    touch.steer = Math.sign(x) * Math.abs(x) ** 1.4; touch.go = y < -.25 ? 1 : 0; touch.stop = y > .35 ? 1 : 0; knob.style.left = 50 + x * 32 + '%'; knob.style.top = 50 + y * 32 + '%'; };
+  const end = () => { touch.steer = touch.go = touch.stop = 0; knob.style.left = knob.style.top = '50%'; };
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); pad.setPointerCapture(e.pointerId); move(e); });
+  pad.addEventListener('pointermove', e => { if (pad.hasPointerCapture(e.pointerId)) move(e); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, end);
+}
 const step = dt => { drive(dt); clock += dt; stepSignals(); stepTraffic(dt); stepTrains(dt); };
 window.GAME = { me, look, step, camera, toast,  cars, trains, setDest, placeAt, search, renderer, keys, cam, run, setTime, cycleCam, get route() { return route; }, get state() { return state; } };
 const hot = window.claude?.hot; hot?.snapshot?.(snapshot); hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
