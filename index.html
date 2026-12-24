@@ -84,31 +84,36 @@
     body { padding: 0 2rem; }
     /* 100% and not 100vh: from the home screen, iPhones count the status bar in 100vh */
     html, body { height: 100%; min-height: 0; }
-    .container { min-height: 100%; display: flex; flex-direction: column; padding: 28px 0 22px; }
+    .container { min-height: 100%; display: flex; flex-direction: column; padding: 28px 0 0; }
     header { margin-bottom: 18px; }
-    .grid { flex: 1; gap: 14px; grid-auto-rows: minmax(min-content, 1fr); max-height: 516px; }
+    .grid { flex: 1; gap: 14px; grid-auto-rows: minmax(min-content, 1fr); }
     .card { padding: 14px 20px; justify-content: center; }
     .motif { height: 58px; margin-bottom: 10px; }
     .motif > div { zoom: 1.1; }
     h2 { font-size: 1.5rem; margin-bottom: 0; }
-    .site-foot { margin: auto 0; padding-top: 18px; } /* centred in whatever space is left under the cards */
+    .site-foot { margin: 0; padding: 20px 0; } /* the cards fill the window, so it's the same small space above and below */
     @media (min-width: 761px) and (min-height: 800px) {
-        .container { padding: 48px 0 36px; }
+        .container { padding: 48px 0 0; }
         .grid { gap: 18px; }
         .motif { height: 78px; margin-bottom: 14px; }
         .motif > div { zoom: 1.4; }
         h2 { font-size: 1.8rem; }
     }
+    @media (min-width: 761px) and (min-height: 940px) {
+        .motif { height: 104px; margin-bottom: 20px; }
+        .motif > div { zoom: 1.9; }
+        h2 { font-size: 2.1rem; }
+    }
     @media (max-width: 480px) {
         body { padding: 0 1rem; }
-        .container { padding: 14px 0; }
+        .container { padding: 14px 0 0; }
         header { margin-bottom: 10px; }
-        .grid { gap: 12px; max-height: none; }
+        .grid { gap: 12px; }
         .card { padding: 10px 14px; }
         .motif { height: 46px; margin-bottom: 7px; }
         .motif > div { zoom: .88; }
         h2 { font-size: 1.3rem; }
-        .site-foot { padding-top: 12px; font-size: .8rem; }
+        .site-foot { padding: 12px 0; font-size: .8rem; }
     }
     @media (max-width: 374px) { h1 { font-size: 1.6rem; } header { gap: 8px; } } /* small phones: the heading and buttons on one line */
     /* phones with room to spare: bigger pictures to match the bigger cards */
