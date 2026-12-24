@@ -82,7 +82,9 @@
     }
     /* the three cards share whatever height the screen has, so the page fits without scrolling */
     body { padding: 0 2rem; }
-    .container { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; padding: 28px 0 22px; }
+    /* 100% and not 100vh: from the home screen, iPhones count the status bar in 100vh */
+    html, body { height: 100%; min-height: 0; }
+    .container { min-height: 100%; display: flex; flex-direction: column; padding: 28px 0 22px; }
     header { margin-bottom: 18px; }
     .grid { flex: 1; gap: 14px; grid-auto-rows: minmax(min-content, 1fr); max-height: 516px; }
     .card { padding: 14px 20px; justify-content: center; }
@@ -101,12 +103,18 @@
         body { padding: 0 1rem; }
         .container { padding: 14px 0; }
         header { margin-bottom: 10px; }
-        .grid { gap: 10px; max-height: 410px; }
+        .grid { gap: 12px; max-height: none; }
         .card { padding: 10px 14px; }
         .motif { height: 46px; margin-bottom: 7px; }
         .motif > div { zoom: .88; }
         h2 { font-size: 1.3rem; }
         .site-foot { margin-top: 12px; font-size: .8rem; }
+    }
+    /* phones with room to spare: bigger pictures to match the bigger cards */
+    @media (min-width: 360px) and (max-width: 480px) and (min-height: 600px) {
+        .motif { height: 72px; margin-bottom: 14px; }
+        .motif > div { zoom: 1.3; }
+        h2 { font-size: 1.6rem; }
     }
 </style>
 </head>
