@@ -207,6 +207,8 @@
   .btn:hover { background: rgba(0,0,0,.09); }
   .btn.primary { background: var(--chip-on); color: var(--chip-on-text); }
   .btn.primary:hover { opacity: .88; }
+  .editor .btn:disabled { opacity: .4; cursor: default; }
+  .editor .btn:disabled:hover { background: var(--chip); }
   .editor .actions { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; }
   .editor .x { position: absolute; right: 10px; top: 8px; }
   .editor a.gr { color: inherit; font-weight: 700; text-underline-offset: 3px; }
@@ -720,7 +722,7 @@
   }
   function render() { renderChips(); renderTiers(); }
   function show() {
-    $('importView').hidden = true; $('listView').hidden = false; $('newBtn').hidden = false; $('find').value = ''; find = [];
+    $('importView').hidden = true; $('listView').hidden = false; $('newBtn').hidden = false; $('find').value = ''; find = []; undos = []; redos = [];
     $('tagNote').hidden = books.some(b => b.tags && b.tags.length);
     $('h1').textContent = document.title = who && who.name ? who.name.toLowerCase() + "'s tier list" : "jackbuzzie's tier list";
     render();
@@ -995,14 +997,28 @@
   $('tiers').addEventListener('dragleave', e => { const s = e.target.closest('.books'); if (s && !s.contains(e.relatedTarget)) s.classList.remove('over'); });
   $('tiers').addEventListener('drop', e => {
     const s = e.target.closest('.books'); if (!s || !dragId) return; e.preventDefault();
-    const b = byId(dragId); if (b) setRating(b, parseFloat(s.dataset.tier));
+    const b = byId(dragId); dragId = null; /* the dropped book is redrawn, so its dragend never arrives */ if (b) setRating(b, parseFloat(s.dataset.tier));
   });
-  function setRating(b, v) {
-    const natural = b.rating;
+  // Ctrl/Cmd+Z puts the last moved book back (Ctrl+Y or Ctrl+Shift+Z moves it again)
+  let undos = [], redos = [];
+  function setRating(b, v, step) {
+    const natural = b.rating, was = rated(b);
+    if (!step && v !== was) { undos.push({ id: b.id, from: was, to: v }); redos = []; }
     if (v === natural) delete overrides[b.id]; else overrides[b.id] = v;
     LS.set('overrides', overrides);
     renderTiers();
   }
+
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase(), redo = k === 'y' || (k === 'z' && e.shiftKey);
+    if ((k !== 'z' && k !== 'y') || $('listView').hidden || dragId || e.target.closest('input:not([type=checkbox]), textarea') || document.querySelector('.scrim:not([hidden])')) return;
+    e.preventDefault();
+    const m = (redo ? redos : undos).pop(), b = m && byId(m.id); if (!b) return;
+    (redo ? undos : redos).push(m); tip.hidden = true;
+    setRating(b, redo ? m.to : m.from, true);
+    document.querySelector(`.book[data-id="${CSS.escape(b.id)}"]`)?.scrollIntoView({ block: 'nearest' });
+  });
 
   /* ---------- editor ---------- */
   let edBook = null, edVal = 0;
@@ -1028,6 +1044,7 @@
   function drawEd() {
     $('edStars').innerHTML = starsHTML(edVal).replace('<span class="stars">', '').replace(/<\/span>$/, '');
     $('edVal').innerHTML = edVal ? `${fmt(edVal)}<small>stars</small>` : `–<small>unrated</small>`;
+    $('edReset').disabled = edVal === edBook.rating;
   }
   function valFromPointer(e) {
     const stars = [...$('edStars').querySelectorAll('.star')];
@@ -1048,7 +1065,7 @@
   $('edStars').addEventListener('pointerup', () => { edDrag = false; });
   $('edMinus').onclick = () => { edVal = Math.max(0, edVal - 0.25); drawEd(); };
   $('edPlus').onclick = () => { edVal = Math.min(5, edVal + 0.25); drawEd(); };
-  $('edReset').onclick = () => { edVal = edBook.rating; drawEd(); };
+  $('edReset').onclick = () => { edVal = edBook.rating; drawEd(); $('edDone').focus(); };
   function closeEd(save) {
     if (save && edBook) setRating(edBook, edVal);
     $('scrim').hidden = true; edBook = null;
