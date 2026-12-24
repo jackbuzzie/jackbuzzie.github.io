@@ -23,36 +23,15 @@
 <link rel="icon" href="/icons/books-192.png?v=2" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="/icons/books.png?v=2">
 <link rel="stylesheet" href="/fonts/barlow.css">
+<link rel="stylesheet" href="/site.css?v=1">
 <style>
   :root {
-    --bg: #f8f9fa;
-    --text: #1a1a1a;
-    --muted: #5f666d;
-    --card: #ffffff;
-    --line: rgba(0,0,0,.07);
     --star: #ef5b4a;
-    --star-off: #d9dadc;
     --row: #f4f3ef;
     --chip: rgba(0,0,0,.05);
     --chip-on: #1a1a1a;
     --chip-on-text: #fff;
   }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: Barlow, sans-serif;
-    background: var(--bg); color: var(--text);
-    min-height: 100vh; padding: 3.5rem 2rem 2.5rem;
-  }
-  .container { max-width: 1000px; margin: 0 auto; }
-  header { margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  header h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -.01em; }
-  header .back { margin: 0 -10px 0 -10px; }
-  header h1 { margin-right: auto; }
-  .hdr-actions { display: flex; gap: 4px; }
-  .ghost { text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .85rem; font-weight: 600; color: var(--muted); background: none; border: none; border-radius: 10px; padding: 8px 10px; cursor: pointer; }
-  .ghost:hover { color: var(--text); background: rgba(0,0,0,.05); }
-  .ghost svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .ghost[hidden] { display: none; }
 
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 6px 24px rgba(0,0,0,.04); }
 
@@ -161,7 +140,7 @@
   .stars { display: inline-flex; gap: 1px; }
   .star { position: relative; width: 22px; height: 22px; }
   .star svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .star .off { fill: var(--star-off); }
+  .star .off { fill: var(--off); }
   .star .on { fill: var(--star); }
   .star .clip { position: absolute; inset: 0; overflow: hidden; }
   .star .clip svg { width: 22px; height: 22px; }
@@ -213,14 +192,9 @@
   .editor .x { position: absolute; right: 10px; top: 8px; }
   .editor a.gr { color: inherit; font-weight: 700; text-underline-offset: 3px; }
 
-  .site-foot { margin-top: 2.5rem; text-align: center; font-size: .85rem; font-weight: 600; color: var(--muted); }
-  .site-foot a { color: inherit; text-decoration: none; }
-  .site-foot a:hover { color: var(--text); }
 
   @media (max-width: 600px) {
-    body { padding: 2rem 1rem 2.5rem; }
-    header h1 { font-size: 1.6rem; }
-    .ghost .t, #newBtn { display: none; }
+    #newBtn { display: none; }
     .new-list { display: inline-flex; }
     .range { flex: 1 1 100%; }
     .range input { flex: 1; min-width: 0; }
@@ -233,10 +207,10 @@
     .book { width: 40px; height: 60px; }
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #191919; --text: #ebebeb; --muted: #9b9b9b; --card: #202020; --line: rgba(255,255,255,.08); --row: #262626; --star-off: #3d3d3d; --chip: rgba(255,255,255,.07); --chip-on: #ebebeb; --chip-on-text: #191919; color-scheme: dark; }
+    :root { --row: #262626; --chip: rgba(255,255,255,.07); --chip-on: #ebebeb; --chip-on-text: #191919; color-scheme: dark; }
     .card { box-shadow: none; }
     .err { color: #ff8a7a; }
-    .ghost:hover, .chip:hover, .btn:hover { background: rgba(255,255,255,.1); }
+    .chip:hover, .btn:hover { background: rgba(255,255,255,.1); }
     .drop { border-color: rgba(255,255,255,.16); }
     .book { box-shadow: 0 1px 2px rgba(0,0,0,.5); }
     .scrim { background: rgba(0,0,0,.6); }
@@ -250,11 +224,11 @@
 
 <div class="container">
   <header>
-    <a class="ghost back" href="/" title="Back to jackbuzzie.com" aria-label="Back to jackbuzzie.com"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <a class="fbk-open back" href="/" title="Back to jackbuzzie.com" aria-label="Back to jackbuzzie.com"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
     <h1 id="h1">jackbuzzie's tier list</h1>
     <div class="hdr-actions">
-      <button class="ghost" id="newBtn" type="button" hidden title="Make another tier list" aria-label="Make another tier list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="t">New list</span></button>
-      <button class="ghost" id="fbkBtn" type="button" title="Send feedback" aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11.2 6.5L4 20l1.1-4.3A7.5 7.5 0 1 1 20 12.5z"/></svg><span class="t">Feedback</span></button>
+      <button class="fbk-open" id="newBtn" type="button" hidden title="Make another tier list" aria-label="Make another tier list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="t">New list</span></button>
+      <button class="fbk-open" id="fbkBtn" type="button" title="Send feedback" aria-label="Send feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11.2 6.5L4 20l1.1-4.3A7.5 7.5 0 1 1 20 12.5z"/></svg><span class="t">Feedback</span></button>
     </div>
   </header>
 
@@ -319,7 +293,7 @@
 
 <div class="scrim" id="scrim" hidden>
   <div class="card editor" role="dialog" aria-modal="true" aria-labelledby="edTitle">
-    <button class="ghost x" id="edClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="fbk-open x" id="edClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="cov" id="edCover"></div>
     <div>
       <h3 id="edTitle"></h3>
@@ -794,7 +768,7 @@
       for (let i = 0; i < 5; i++) {
         const f = Math.max(0, Math.min(1, t - i));
         g.save(); g.translate(x + i * (s + 1), y); g.scale(s / 24, s / 24);
-        g.fillStyle = C('star-off'); g.fill(STAR);
+        g.fillStyle = C('off'); g.fill(STAR);
         if (f) { g.beginPath(); g.rect(0, 0, f === 1 ? 24 : 24 * (0.08 + f * 0.84), 24); g.clip(); g.fillStyle = C('star'); g.fill(STAR); }
         g.restore();
       }

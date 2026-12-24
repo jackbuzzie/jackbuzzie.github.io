@@ -1,0 +1,37 @@
+/* The page frame shared by the home page, the quizzes page and the tier list: colours, header, width and footer.
+   Change it here and all three move together. (Bump ?v= in the three pages' links to skip browser caches.) */
+:root { --bg: #f8f9fa; --text: #1a1a1a; --muted: #5f666d; --card: #ffffff; --line: rgba(0,0,0,.07); --hover: rgba(0,0,0,.05); --off: #d9dadc; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+/* 100% and not 100vh: from the home screen, iPhones count the status bar in 100vh.
+   the gutter keeps the header still between pages that scroll and pages that don't */
+html { height: 100%; scrollbar-gutter: stable; }
+body { min-height: 100%; display: flex; flex-direction: column; padding: 48px 2rem 0; font-family: Barlow, sans-serif; background: var(--bg); color: var(--text); }
+.container { flex: 1; width: 100%; max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; }
+header { min-height: 46px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+header h1 { min-width: 0; margin-right: auto; font-size: 2.4rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
+.hdr-actions { display: flex; gap: 4px; }
+.fbk-open { text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .85rem; font-weight: 600; color: var(--muted); background: none; border: none; border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+.fbk-open:hover { color: var(--text); background: var(--hover); }
+.fbk-open[hidden] { display: none; }
+.fbk-open svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+header .back { margin: 0 -10px; }
+.site-foot { padding: 20px 0; text-align: center; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.site-foot a { color: inherit; text-decoration: none; }
+.site-foot a:hover { color: var(--text); }
+@media (max-height: 799px) { /* laptops */
+    body { padding-top: 24px; }
+    header { margin-bottom: 14px; }
+    .site-foot { padding: 14px 0; }
+}
+@media (max-width: 760px) { header h1 { font-size: 1.7rem; } }
+@media (max-width: 600px) { /* phones: icons only */
+    .fbk-open .t { display: none; }
+    body { padding: 10px 1rem 0; }
+    header { min-height: 62px; margin-bottom: 8px; } /* room for a title on two lines, so one-line titles sit at the same height */
+    header h1 { font-size: 1.6rem; }
+    .site-foot { padding: 12px 0; font-size: .8rem; }
+}
+@media (max-width: 374px) { header { gap: 8px; } header h1 { font-size: 1.35rem; } .fbk-open { padding: 8px 7px; } }
+@media (prefers-color-scheme: dark) {
+    :root { --bg: #191919; --text: #ebebeb; --muted: #9b9b9b; --card: #202020; --line: rgba(255,255,255,.08); --hover: rgba(255,255,255,.07); --off: #3d3d3d; color-scheme: dark; }
+}
