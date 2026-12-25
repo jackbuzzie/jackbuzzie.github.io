@@ -110,6 +110,7 @@ function spawn(c, any) {
 }
 function chooseNext(c) { const nd = c.dir > 0 ? c.e.b : c.e.a, opts = adj[nd].filter(o => o.e !== c.e && o.e.c < 7 && !(o.e.one && o.dir < 0) && o.e.L > 3); if (!opts.length) return null; const p = lanePt(c.e, c.dir, c.e.L, 0); let best = null, bw = -1; for (const o of opts) { const q = lanePt(o.e, o.dir, 0, 0), dot = q[2] * p[2] + q[3] * p[3]; if (dot < -.75) continue; const w = Math.random() * (dot > .8 ? 3 : 1) * (o.e.c < 6 ? 2 : 1); if (w > bw) { bw = w; best = o; } } return best; }
 function stepTraffic(dt) {
+  if (!traffic) { for (const c of cars) c.dead = true; for (const m of carMesh) m.count = 0; return; }
   for (const c of cars) {
     if (c.dead) { if (Math.random() < .2) spawn(c); continue; }
     const dm = Math.hypot(c.x - me.x, c.z - me.z); if (dm > 520 || (c.stuck > 14 && dm > 70) || c.stuck > 40) { c.dead = true; continue; }
@@ -173,16 +174,17 @@ const run = { on: false, n: 0, t: 0, tips: 0 };
 function newDrop() { for (let k = 0; k < 60; k++) { const r = D.addresses[Math.random() * D.addresses.length | 0], c = (r.length - 2) / 3, i = 2 + 3 * (Math.random() * c | 0), x = r[i + 1] * DM, z = r[i + 2] * DM, d = Math.hypot(x - me.x, z - me.z); if (d < 500 || d > 1500 + run.n * 120 || !['Thornleigh', 'Normanhurst', 'Westleigh', 'Pennant Hills', 'Hornsby', 'Waitara', 'Wahroonga', 'Beecroft'].includes(r[1])) continue; const n = nearestRoad(x, z, okRoad); if (!n || n.d > 70) continue; if (!setDest({ n: `${r[i]} ${r[0]}`, x, z })) continue; run.time = run.t = Math.round(route.L / (15 + Math.min(5, run.n * .4)) + 12); toast(`Deliver to ${dest.n}, ${r[1]}`, 5); return true; } return false; }
 function startRun() { run.on = true; run.n = 0; run.tips = 0; placeAt(2471, -460); newDrop(); $('run').hidden = false; }
 function arrive() { if (!run.on) { toast('You have arrived'); setDest(null); return; } const tip = 4 + Math.round(12 * run.t / run.time); run.tips += tip; run.n++; ding(); newDrop(); toast(`$${tip} tip. Next: ${dest.n}`, 5); }
-function stepRun(dt) { if (!run.on || mapOpen || state !== 'drive') return; run.t -= dt; $('runT').textContent = Math.max(0, Math.ceil(run.t)); $('runT').parentElement.classList.toggle('low', run.t < 11); $('runS').textContent = `$${run.tips} | ${run.n} delivered`; if (run.t <= 0) { const best = Math.max(run.tips, +(store.get('best') || 0)); store.set('best', best); run.on = false; $('run').hidden = true; setDest(null); $('overT').textContent = `$${run.tips} in tips`; $('overB').textContent = `${run.n} delivered | Best $${best}`; $('over').hidden = false; state = 'over'; document.body.classList.remove('driving'); } }
+function stepRun(dt) { if (!run.on || mapOpen || state !== 'drive') return; run.t -= dt; $('runT').textContent = Math.max(0, Math.ceil(run.t)); $('runT').parentElement.classList.toggle('low', run.t < 11); $('runS').textContent = `$${run.tips} | ${run.n} delivered`; if (run.t <= 0) { const best = Math.max(run.tips, +(store.get('best') || 0)); store.set('best', best); run.on = false; $('run').hidden = true; setDest(null); $('lbBox').hidden = true; $('again').textContent = 'Go again'; $('overT').textContent = `$${run.tips} in tips`; $('overB').textContent = `${run.n} delivered | Best $${best}`; $('over').hidden = false; state = 'over'; document.body.classList.remove('driving'); } }
 
 /* ---------- Comenarra race: north to south along The Comenarra Parkway, then to the end of Yanko Road ---------- */
+let traffic = store.get('traffic') !== '0';
 const race = { on: false, cd: 0, t: 0, go: 0, vs: false, beaten: 0 }; let invite = null;
 const secs = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 function endRace() { if (!race.on) return; race.on = false; $('run').hidden = true; setDest(null); }
 function startRace(go) { // in a room, the others get 10 seconds to accept, and everyone starts together
   const on = e => ['The Comenarra Parkway', 'Doncaster Avenue', 'Yanko Road'].includes(e.name), r = findRoute(-28.6, 917.7, 4285, 4361.6, on), [a, b] = [r.P[2], r.P[5]];
   placeAt(a[0], a[1], { x: b[0], z: b[1] }); const call = !go && code && friends.size > 0; race.vs = !!go || call; race.go = go || performance.now() + (call ? 10000 : 3000); if (call) ws.send(JSON.stringify({ race: 1 }));
-  race.on = true; race.cd = Math.max(.01, (race.go - performance.now()) / 1000); race.t = 0; race.beaten = 0; invite = null; $('challenge').hidden = true;
+  race.traffic = traffic; race.on = true; race.cd = Math.max(.01, (race.go - performance.now()) / 1000); race.t = 0; race.beaten = 0; invite = null; $('challenge').hidden = true;
   dest = { n: 'Finish', x: 4285, z: 4361.6 }; route = r; drawRoute(); $('nav').hidden = false; beacon.visible = true; beacon.position.set(r.end.x, surfaceH(r.end.x, r.end.z, 1e9) - 1, r.end.z);
   $('run').hidden = false; $('run').classList.remove('low'); $('runT').textContent = Math.ceil(race.cd); $('runS').textContent = race.vs ? 'Waiting for the others' : 'Get ready';
 }
@@ -195,6 +197,7 @@ function stepRace(dt) {
   if (route.L - q[2] < 25 && Math.hypot(me.x - route.end.x, me.z - route.end.z) < 25) {
     const t = race.t, old = +(store.get('race2') || 0), best = old ? Math.min(old, t) : t; store.set('race2', best); endRace(); ding();
     $('overT').textContent = secs(t); const note = best === t ? 'New best' : `Best ${secs(best)}`, n = race.beaten + 1; $('overB').textContent = race.vs ? `${n + (['st', 'nd', 'rd'][n - 1] || 'th')} | ${note}` : note; if (race.vs && code) ws.send(JSON.stringify({ done: Math.round(t * 10) / 10 })); $('over').hidden = false; state = 'over'; document.body.classList.remove('driving');
+    raceBoard(race.traffic ? Math.round(t * 10) / 10 : 0, race.traffic ? '' : 'Turn traffic on to add times.');
   }
 }
 
@@ -391,6 +394,25 @@ function challenged(name) { if (race.on && race.vs) return; invite = { go: perfo
 function stepInvite() { if (!invite) return; const left = (invite.go - performance.now()) / 1000; if (left < .5) { invite = null; $('challenge').hidden = true; } else $('chYes').textContent = `Race (${Math.ceil(left)})`; }
 $('chYes').onclick = () => { const go = invite.go; if (mapOpen) openMap(false); begin({ race: 1, go }); };
 $('chNo').onclick = () => { invite = null; $('challenge').hidden = true; };
+/* online leaderboard for the race: one best time per nickname, traffic on only */
+const boardURL = () => ROOMS.replace(/^ws/, 'http') + '/race';
+let myTime = 0;
+async function board(body, note) {
+  $('lbNote').textContent = 'Loading…';
+  try {
+    const r = await (await fetch(boardURL(), body ? { method: 'POST', body: JSON.stringify(body) } : {})).json(); if (r.err) return void ($('lbNote').textContent = r.err);
+    $('lb').replaceChildren(...r.top.map(x => { const li = document.createElement('li'), s = document.createElement('span'); s.textContent = secs(x.time); li.append(x.name, s); return li; }));
+    if (body) $('lbAdd').hidden = true;
+    $('lbNote').textContent = body ? 'Added.' : note || (r.top.length ? '' : 'No times yet.');
+  } catch { $('lbNote').textContent = 'Could not reach the leaderboard.'; }
+}
+function raceBoard(time, note) { myTime = time; $('again').textContent = 'Go again'; $('lbBox').hidden = false; $('lb').replaceChildren(); $('lbAdd').hidden = !time; $('lbName').value = store.get('nick') || ''; board(null, note); }
+$('lbSend').onclick = () => { const name = $('lbName').value.trim(); if (!name) return void ($('lbNote').textContent = 'Enter a nickname.'); store.set('nick', name); board({ name, time: myTime }); };
+$('lbName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('lbSend').click(); };
+$('bBoard').onclick = () => { $('menu').hidden = true; state = 'over'; lastMode = { race: 1 }; $('overT').textContent = 'Comenarra race'; $('overB').textContent = ''; raceBoard(0); $('again').textContent = 'Race'; $('over').hidden = false; };
+const setTraffic = v => { traffic = v; store.set('traffic', v ? '1' : '0'); for (const b of $('traf').children) b.setAttribute('aria-pressed', b.dataset.v === (v ? '1' : '0')); };
+for (const b of $('traf').children) b.onclick = () => setTraffic(b.dataset.v === '1');
+setTraffic(traffic);
 $('nick').value = store.get('nick') || '';
 $('bFriends').onclick = () => { $('friends').hidden = !$('friends').hidden; };
 $('bCreate').onclick = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; joinRoom([...crypto.getRandomValues(new Uint32Array(5))].map(n => A[n % A.length]).join(''), true); };
