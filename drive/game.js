@@ -175,23 +175,23 @@ function startRun() { run.on = true; run.n = 0; run.tips = 0; placeAt(2471, -460
 function arrive() { if (!run.on) { toast('You have arrived'); setDest(null); return; } const tip = 4 + Math.round(12 * run.t / run.time); run.tips += tip; run.n++; ding(); newDrop(); toast(`$${tip} tip. Next: ${dest.n}`, 5); }
 function stepRun(dt) { if (!run.on || mapOpen || state !== 'drive') return; run.t -= dt; $('runT').textContent = Math.max(0, Math.ceil(run.t)); $('runT').parentElement.classList.toggle('low', run.t < 11); $('runS').textContent = `$${run.tips} | ${run.n} delivered`; if (run.t <= 0) { const best = Math.max(run.tips, +(store.get('best') || 0)); store.set('best', best); run.on = false; $('run').hidden = true; setDest(null); $('overT').textContent = `$${run.tips} in tips`; $('overB').textContent = `${run.n} delivered | Best $${best}`; $('over').hidden = false; state = 'over'; document.body.classList.remove('driving'); } }
 
-/* ---------- Comenarra race: north to south along The Comenarra Parkway ---------- */
+/* ---------- Comenarra race: north to south along The Comenarra Parkway, then to the end of Yanko Road ---------- */
 const race = { on: false, cd: 0, t: 0 };
 const secs = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 function endRace() { if (!race.on) return; race.on = false; $('run').hidden = true; setDest(null); }
 function startRace() {
-  const on = e => e.name === 'The Comenarra Parkway', r = findRoute(-28.6, 917.7, 3799.7, 3963.8, on), [a, b] = [r.P[2], r.P[5]];
+  const on = e => ['The Comenarra Parkway', 'Doncaster Avenue', 'Yanko Road'].includes(e.name), r = findRoute(-28.6, 917.7, 4285, 4361.6, on), [a, b] = [r.P[2], r.P[5]];
   placeAt(a[0], a[1], { x: b[0], z: b[1] }); race.on = true; race.cd = 3; race.t = 0;
-  dest = { n: 'Finish', x: 3799.7, z: 3963.8 }; route = r; drawRoute(); $('nav').hidden = false; beacon.visible = true; beacon.position.set(r.end.x, surfaceH(r.end.x, r.end.z, 1e9) - 1, r.end.z);
+  dest = { n: 'Finish', x: 4285, z: 4361.6 }; route = r; drawRoute(); $('nav').hidden = false; beacon.visible = true; beacon.position.set(r.end.x, surfaceH(r.end.x, r.end.z, 1e9) - 1, r.end.z);
   $('run').hidden = false; $('run').classList.remove('low'); $('runT').textContent = 3; $('runS').textContent = 'Get ready';
 }
 function stepRace(dt) {
   if (!race.on || mapOpen || state !== 'drive') return;
   if (race.cd > 0) { race.cd -= dt; if (race.cd > 0) { $('runT').textContent = Math.ceil(race.cd); return; } toast('Go!', 1.5); ding(); }
   race.t += dt; $('runT').textContent = secs(race.t); const P = route.P, q = P[route.i];
-  $('runS').textContent = Math.hypot(me.x - q[0], me.z - q[1]) > 38 ? 'Back to the Parkway' : store.get('race') ? `Best ${secs(+store.get('race'))}` : 'The Comenarra Parkway';
+  $('runS').textContent = Math.hypot(me.x - q[0], me.z - q[1]) > 38 ? 'Back to the route' : store.get('race2') ? `Best ${secs(+store.get('race2'))}` : 'The Comenarra Parkway';
   if (route.L - q[2] < 25 && Math.hypot(me.x - route.end.x, me.z - route.end.z) < 25) {
-    const t = race.t, old = +(store.get('race') || 0), best = old ? Math.min(old, t) : t; store.set('race', best); endRace(); ding();
+    const t = race.t, old = +(store.get('race2') || 0), best = old ? Math.min(old, t) : t; store.set('race2', best); endRace(); ding();
     $('overT').textContent = secs(t); $('overB').textContent = best === t ? 'New best' : `Best ${secs(best)}`; $('over').hidden = false; state = 'over'; document.body.classList.remove('driving');
   }
 }
