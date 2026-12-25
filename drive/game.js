@@ -54,7 +54,7 @@ function solid(x, z, r) { // first thing a circle touches: [normal x, normal z, 
 let bump = 0;
 function knock(n, f = 1) { me.x += n[0] * n[2]; me.z += n[1] * n[2]; const v = me.vx * n[0] + me.vz * n[1]; if (v < 0) { me.vx -= n[0] * v * 1.3 * f; me.vz -= n[1] * v * 1.3 * f; const k = Math.min(1, -v / 12); me.vx *= 1 - k * .3; me.vz *= 1 - k * .3; if (-v > 1.5) { bump = Math.max(bump, Math.min(1, -v / 14)); thud(-v); } } }
 function drive(dt) {
-  const S = CARS[me.kind], pad = [...(navigator.getGamepads?.() || [])].find(Boolean), live = state !== 'menu' && !mapOpen;
+  const S = CARS[me.kind], pad = [...(navigator.getGamepads?.() || [])].find(Boolean), live = state !== 'menu' && !mapOpen && !(race.on && race.cd > 0);
   let go = 0, stop = 0, st = 0, hb = false;
   if (live) { go = keys.KeyW || keys.ArrowUp ? 1 : touch.go; stop = keys.KeyS || keys.ArrowDown ? 1 : touch.stop; st = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) || touch.steer; hb = !!keys.Space;
     if (pad) { go = Math.max(go, pad.buttons[7]?.value || 0); stop = Math.max(stop, pad.buttons[6]?.value || 0); if (Math.abs(pad.axes[0]) > .12) st = pad.axes[0]; hb ||= !!pad.buttons[0]?.pressed; } } else stop = 1;
@@ -150,7 +150,7 @@ function stepTrains(dt) { for (const t of trains) { const nx = t.stops.find(s =>
 let route = null, dest = null; const routeMesh = new THREE.Mesh(new THREE.BufferGeometry(), null), beacon = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 60, 24, 1, true).translate(0, 30, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying float y;void main(){y=position.y/60.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float y;void main(){gl_FragColor=vec4(1.,.82,.1,.6*pow(1.-y,2.));}' }));
 beacon.visible = false; scene.add(beacon);
 const okRoad = e => e.c < 9 && !e.drv;
-function findRoute(x, z, tx, tz) {
+function findRoute(x, z, tx, tz, okRoad = e => e.c < 9 && !e.drv) {
   const A = nearestRoad(x, z, okRoad), B = nearestRoad(tx, tz, okRoad); if (!A || !B) return null; const spd = e => Math.max(4, e.lim / 3.6 * (e.c === 8 ? .5 : e.c > 5 ? .8 : 1)), cost = new Map(), from = new Map(), heap = [], put = (k, f) => { heap.push([f, k]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, take = () => { const r = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= heap[i][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return r; };
   const H = n => Math.hypot(nodePos[n][0] - B.x, nodePos[n][1] - B.z) / 23, same = A.e === B.e && (!A.e.one || B.s >= A.s), open = (n, g, f) => { if (g < (cost.get(n) ?? 1e9)) { cost.set(n, g); from.set(n, f); put(n, g + H(n)); } };
   let end = null, seq = []; if (!same) { open(A.e.b, (A.e.L - A.s) / spd(A.e), null); if (!A.e.one) open(A.e.a, A.s / spd(A.e), null); const goalB = n => n === B.e.a || (n === B.e.b && !B.e.one); const done = new Set(); while (heap.length) { const [, n] = take(); if (done.has(n)) continue; done.add(n); if (goalB(n)) { end = n; break; } const g = cost.get(n); for (const o of adj[n]) if (okRoad(o.e) && !(o.e.one && o.dir < 0)) open(o.to, g + o.e.L / spd(o.e) + 1.2, { n, o }); } if (end === null) return null; let n = end; while (from.get(n)) { const f = from.get(n); seq.unshift(f.o); n = f.n; } var start = n; }
@@ -162,10 +162,10 @@ function setDest(d) { dest = d; route = d && findRoute(me.x, me.z, d.x, d.z); be
 function drawRoute() { routeMesh.geometry.dispose(); routeMesh.visible = !!route; if (!route) return; const g = new Geo(), q = route.P, n = q.map((_, i) => { const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; }); ribbon(g, q, n, .55, -.55, lin('#1d8fff')); routeMesh.geometry = g.done(); routeMesh.material = M.line; routeMesh.renderOrder = -5; routeMesh.frustumCulled = false; }
 const dist = m => m > 950 ? (m / 1000).toFixed(1) + ' km' : Math.max(10, Math.round(m / 10) * 10) + ' m';
 function follow() {
-  if (!route) return; const P = route.P; let bd = 1e9, bi = route.i; for (let i = Math.max(0, route.i - 6); i < Math.min(P.length, route.i + 30); i++) { const d = Math.hypot(P[i][0] - me.x, P[i][1] - me.z); if (d < bd) { bd = d; bi = i; } } route.i = bi; if (bd > 38) { route = findRoute(me.x, me.z, dest.x, dest.z); drawRoute(); if (!route) return; }
+  if (!route) return; const P = route.P; let bd = 1e9, bi = route.i; for (let i = Math.max(0, route.i - 6); i < Math.min(P.length, route.i + 30); i++) { const d = Math.hypot(P[i][0] - me.x, P[i][1] - me.z); if (d < bd) { bd = d; bi = i; } } route.i = bi; if (bd > 38 && !race.on) { route = findRoute(me.x, me.z, dest.x, dest.z); drawRoute(); if (!route) return; }
   const Q0 = route.P, i0 = route.i, rem = route.L - Q0[i0][2]; let j = i0 + 1, name = Q0[Math.min(i0 + 1, Q0.length - 1)][3], txt = dest.n, dd = rem; for (; j < Q0.length - 2; j++) if (Q0[j][3] !== name && Q0[j][3]) { const a = Q0[Math.max(0, j - 2)], b = Q0[j - 1], c = Q0[Math.min(Q0.length - 1, j + 1)], cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), dt = (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]), an = Math.atan2(cr, dt); txt = (an > .5 ? 'Right into ' : an < -.5 ? 'Left into ' : 'Continue on ') + Q0[j][3]; dd = Q0[j][2] - Q0[i0][2]; break; }
   $('navT').textContent = txt; $('navD').textContent = dist(dd); $('navR').textContent = dist(rem) + ' to go';
-  if (Math.hypot(me.x - route.end.x, me.z - route.end.z) < 15 && Math.abs(me.f) < 3.5) arrive();
+  if (!race.on && Math.hypot(me.x - route.end.x, me.z - route.end.z) < 15 && Math.abs(me.f) < 3.5) arrive();
 }
 
 /* ---------- pizza run ---------- */
@@ -174,6 +174,27 @@ function newDrop() { for (let k = 0; k < 60; k++) { const r = D.addresses[Math.r
 function startRun() { run.on = true; run.n = 0; run.tips = 0; placeAt(2471, -460); newDrop(); $('run').hidden = false; }
 function arrive() { if (!run.on) { toast('You have arrived'); setDest(null); return; } const tip = 4 + Math.round(12 * run.t / run.time); run.tips += tip; run.n++; ding(); newDrop(); toast(`$${tip} tip. Next: ${dest.n}`, 5); }
 function stepRun(dt) { if (!run.on || mapOpen || state !== 'drive') return; run.t -= dt; $('runT').textContent = Math.max(0, Math.ceil(run.t)); $('runT').parentElement.classList.toggle('low', run.t < 11); $('runS').textContent = `$${run.tips} | ${run.n} delivered`; if (run.t <= 0) { const best = Math.max(run.tips, +(store.get('best') || 0)); store.set('best', best); run.on = false; $('run').hidden = true; setDest(null); $('overT').textContent = `$${run.tips} in tips`; $('overB').textContent = `${run.n} delivered | Best $${best}`; $('over').hidden = false; state = 'over'; document.body.classList.remove('driving'); } }
+
+/* ---------- Comenarra race: north to south along The Comenarra Parkway ---------- */
+const race = { on: false, cd: 0, t: 0 };
+const secs = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+function endRace() { if (!race.on) return; race.on = false; $('run').hidden = true; setDest(null); }
+function startRace() {
+  const on = e => e.name === 'The Comenarra Parkway', r = findRoute(-28.6, 917.7, 3799.7, 3963.8, on), [a, b] = [r.P[2], r.P[5]];
+  placeAt(a[0], a[1], { x: b[0], z: b[1] }); race.on = true; race.cd = 3; race.t = 0;
+  dest = { n: 'Finish', x: 3799.7, z: 3963.8 }; route = r; drawRoute(); $('nav').hidden = false; beacon.visible = true; beacon.position.set(r.end.x, surfaceH(r.end.x, r.end.z, 1e9) - 1, r.end.z);
+  $('run').hidden = false; $('run').classList.remove('low'); $('runT').textContent = 3; $('runS').textContent = 'Get ready';
+}
+function stepRace(dt) {
+  if (!race.on || mapOpen || state !== 'drive') return;
+  if (race.cd > 0) { race.cd -= dt; if (race.cd > 0) { $('runT').textContent = Math.ceil(race.cd); return; } toast('Go!', 1.5); ding(); }
+  race.t += dt; $('runT').textContent = secs(race.t); const P = route.P, q = P[route.i];
+  $('runS').textContent = Math.hypot(me.x - q[0], me.z - q[1]) > 38 ? 'Back to the Parkway' : store.get('race') ? `Best ${secs(+store.get('race'))}` : 'The Comenarra Parkway';
+  if (route.L - q[2] < 25 && Math.hypot(me.x - route.end.x, me.z - route.end.z) < 25) {
+    const t = race.t, old = +(store.get('race') || 0), best = old ? Math.min(old, t) : t; store.set('race', best); endRace(); ding();
+    $('overT').textContent = secs(t); $('overB').textContent = best === t ? 'New best' : `Best ${secs(best)}`; $('over').hidden = false; state = 'over'; document.body.classList.remove('driving');
+  }
+}
 
 /* ---------- map ---------- */
 const base = document.createElement('canvas'), BS = 4; let paths2d = [], mapOpen = false, pickd = null; const mv = { x: 0, z: 0, k: .15 };
@@ -187,7 +208,7 @@ function strokes(g, k, f) { g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#
 const routeLine = (g, k) => { if (!route) return; g.beginPath(); for (let i = route.i; i < route.P.length; i++) g.lineTo(route.P[i][0], route.P[i][1]); g.strokeStyle = '#1d7fee'; g.lineWidth = Math.max(7, 4.5 / k); g.lineJoin = 'round'; g.stroke(); };
 const arrow = (g, r) => { g.beginPath(); g.moveTo(r, 0); g.lineTo(-r * .75, r * .7); g.lineTo(-r * .4, 0); g.lineTo(-r * .75, -r * .7); g.closePath(); g.fillStyle = '#d3202a'; g.strokeStyle = '#fff'; g.lineWidth = r * .22; g.stroke(); g.fill(); };
 const mini = $('mini'), mg = mini.getContext('2d');
-function drawMini() { const s = mini.clientWidth, d = Math.min(2, devicePixelRatio); if (!s) return; if (mini.width !== s * d) mini.width = mini.height = s * d; const k = d * s / (300 + Math.abs(me.f || 0) * 9), g = mg; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#b2cea0'; g.fillRect(0, 0, mini.width, mini.height); g.translate(mini.width / 2, mini.height * .62); g.rotate(-me.h - Math.PI / 2); g.scale(k, k); g.translate(-me.x, -me.z); g.drawImage(base, D.meta.x0, D.meta.z0, D.meta.x1 - D.meta.x0, D.meta.z1 - D.meta.z0); routeLine(g, k); if (route) { g.beginPath(); g.arc(route.end.x, route.end.z, 6 * d / k, 0, 7); g.fillStyle = '#ffcf1a'; g.fill(); g.strokeStyle = '#222'; g.lineWidth = 1.5 * d / k; g.stroke(); } g.translate(me.x, me.z); g.rotate(me.h); g.scale(1 / k, 1 / k); arrow(g, 9 * d); }
+function drawMini() { const s = mini.clientWidth, d = Math.min(2, devicePixelRatio); if (!s) return; if (mini.width !== s * d) mini.width = mini.height = s * d; const k = d * s / (300 + Math.abs(me.f || 0) * 9), g = mg; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#b2cea0'; g.fillRect(0, 0, mini.width, mini.height); g.translate(mini.width / 2, mini.height * .62); g.rotate(-me.h - Math.PI / 2); g.scale(k, k); g.translate(-me.x, -me.z); g.drawImage(base, D.meta.x0, D.meta.z0, D.meta.x1 - D.meta.x0, D.meta.z1 - D.meta.z0); routeLine(g, k); if (route) { g.beginPath(); g.arc(route.end.x, route.end.z, 6 * d / k, 0, 7); g.fillStyle = '#ffcf1a'; g.fill(); g.strokeStyle = '#222'; g.lineWidth = 1.5 * d / k; g.stroke(); } friendDots(g, 6 * d / k); g.translate(me.x, me.z); g.rotate(me.h); g.scale(1 / k, 1 / k); arrow(g, 9 * d); }
 const mc = $('map'), mx = mc.getContext('2d'); let mapReq = 0;
 function drawMap() { cancelAnimationFrame(mapReq); mapReq = requestAnimationFrame(() => {
   const d = Math.min(2, devicePixelRatio), W = mc.clientWidth, H = mc.clientHeight, g = mx; if (!W) return; mc.width = W * d; mc.height = H * d; g.fillStyle = '#b2cea0'; g.fillRect(0, 0, mc.width, mc.height); const S = () => g.setTransform(mv.k * d, 0, 0, mv.k * d, (W / 2 - mv.x * mv.k) * d, (H / 2 - mv.z * mv.k) * d); S(); g.drawImage(base, D.meta.x0, D.meta.z0, D.meta.x1 - D.meta.x0, D.meta.z1 - D.meta.z0); strokes(g, mv.k, 1); routeLine(g, mv.k);
@@ -196,6 +217,7 @@ function drawMap() { cancelAnimationFrame(mapReq); mapReq = requestAnimationFram
   if (mv.k > .2) for (const p of D.places) { const [x, y] = P(p.x, p.z); if (!free(x, y, 12, 12)) continue; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fillStyle = p.station ? '#f28a1e' : '#00693e'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); text(p.n, x, y + 21, '700 14px Overpass,sans-serif', '#22302a'); }
   if (mv.k > .55) for (const e of edges) if (e.name && e.c < 8 && e.L * mv.k > 90) { const [X, Z, a, b] = edgeAt(e, e.L / 2), [x, y] = P(X, Z); g.font = '600 13px Overpass,sans-serif'; if (!free(x, y, 110, 34)) continue; let an = Math.atan2(b, a); if (Math.abs(an) > Math.PI / 2) an += Math.PI; g.save(); g.translate(x, y); g.rotate(an); g.lineWidth = 3.5; g.strokeStyle = '#fff'; g.strokeText(e.name, 0, 0); g.fillStyle = '#444'; g.fillText(e.name, 0, 0); g.restore(); }
   const q = pickd || dest; if (q) { const [x, y] = P(q.x, q.z); g.beginPath(); g.arc(x, y - 18, 11, 0, 7); g.moveTo(x - 8, y - 11); g.lineTo(x, y); g.lineTo(x + 8, y - 11); g.fillStyle = '#d3202a'; g.fill(); g.beginPath(); g.arc(x, y - 18, 4, 0, 7); g.fillStyle = '#fff'; g.fill(); }
+  for (const f of friends.values()) if (f.to) { const [x, y] = P(f.g.position.x, f.g.position.z); g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = '#0b57b0'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); text(f.name, x, y - 18, '800 14px Overpass,sans-serif', '#0b57b0'); }
   g.translate(...P(me.x, me.z)); g.rotate(me.h); arrow(g, 12); }); }
 function openMap(on) { mapOpen = on; $('mapw').hidden = !on; document.body.classList.toggle('mapping', on); if (on) { mv.x = me.x; mv.z = me.z; mv.k = Math.max(.25, Math.min(innerWidth, 900) / 2600); setPick(null); drawMap(); } else $('q').blur(); }
 function setPick(p) { pickd = p; $('pick').hidden = !p; if (p) { $('pickT').textContent = p.n; $('pickS').textContent = suburbAt(p.x, p.z); $('bGo').hidden = run.on && state === 'drive'; } if (mapOpen) drawMap(); }
@@ -246,18 +268,18 @@ function camera(dt, t) {
 }
 
 /* ---------- menu and controls ---------- */
-function begin(mode) { tiltStart(); audio(); ac?.resume?.(); if (!mode.pizza && startAt) placeAt(startAt.x, startAt.z); $('menu').hidden = $('over').hidden = true; document.body.classList.add('driving'); state = 'drive'; run.on = false; $('run').hidden = true; setDest(null); if (mode.pizza) startRun(); if (!coarse && !store.get('told2')) { $('help').hidden = false; store.set('told2', 1); setTimeout(() => $('help').hidden = true, 9000); } }
-let startAt = null; const swatch = () => { [...$('kinds').children].forEach((b, i) => b.setAttribute('aria-pressed', i === me.kind)); [...$('paints').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === me.paint)); };
-function menu() { state = 'menu'; run.on = false; setDest(null); document.body.classList.remove('driving'); $('menu').hidden = false; $('over').hidden = true; $('run').hidden = true; $('best').textContent = store.get('best') ? `Best $${store.get('best')}` : 'Beat the clock'; }
+function begin(mode) { tiltStart(); audio(); ac?.resume?.(); lastMode = mode; if (!mode.pizza && !mode.race && startAt) placeAt(startAt.x, startAt.z); $('menu').hidden = $('over').hidden = true; document.body.classList.add('driving'); state = 'drive'; run.on = race.on = false; $('run').hidden = true; setDest(null); if (mode.pizza) startRun(); if (mode.race) startRace(); if (!coarse && !store.get('told2')) { $('help').hidden = false; store.set('told2', 1); setTimeout(() => $('help').hidden = true, 9000); } }
+let startAt = null, lastMode = {}; const swatch = () => { [...$('kinds').children].forEach((b, i) => b.setAttribute('aria-pressed', i === me.kind)); [...$('paints').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === me.paint)); };
+function menu() { state = 'menu'; run.on = race.on = false; setDest(null); document.body.classList.remove('driving'); $('menu').hidden = false; $('over').hidden = true; $('run').hidden = true; $('best').textContent = store.get('best') ? `Best $${store.get('best')}` : 'Beat the clock'; }
 function cycleCam() { look.yaw = look.pitch = 0; look.zoom = 1; camMode = (camMode + 1) % 3; me.body.visible = camMode !== 2; me.wheels.forEach(w => w.p.visible = camMode !== 2); cam.userData.snap = true; }
 function setSound(v) { sound = v; store.set('sound', v ? 1 : 0); $('bSound').textContent = v ? 'Sound on' : 'Sound off'; if (v) audio(); }
 function controls() {
   CARS.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = c.n; b.onclick = () => { me.kind = i; store.set('kind', i); buildCar(); swatch(); }; $('kinds').append(b); });
   [0, 2, 4, 5, 6, 8].forEach(i => { const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.ariaLabel = ['White', '', 'Silver', '', 'Black', 'Blue', 'Red', '', 'Green'][i]; b.style.background = '#' + PAINT[i].getHexString(); b.onclick = () => { me.paint = i; store.set('paint', i); buildCar(); swatch(); }; $('paints').append(b); }); swatch();
   bindSearch($('from'), $('fromL'), o => { startAt = o; placeAt(o.x, o.z); }); bindSearch($('q'), $('qL'), o => { mv.x = o.x; mv.z = o.z; mv.k = Math.max(mv.k, .8); setPick(o); });
-  $('bDrive').onclick = () => begin({}); $('bPizza').onclick = () => begin({ pizza: 1 }); $('again').onclick = () => begin({ pizza: 1 }); $('toMenu').onclick = menu; $('bMenu').onclick = menu; $('bMap').onclick = mini.onclick = () => openMap(!mapOpen); $('mapX').onclick = () => openMap(false); $('bCam').onclick = cycleCam; $('bTime').onclick = () => setTime(time + 1); $('bSound').onclick = () => setSound(!sound);
-  $('bGo').onclick = () => { if (!setDest(pickd)) return toast('No road there'); openMap(false); }; $('bJump').onclick = () => { const p = pickd; if (run.on) { run.on = false; $('run').hidden = true; setDest(null); } placeAt(p.x, p.z); if (dest) setDest(dest); openMap(false); };
-  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && state === 'drive') e.preventDefault(); keys[e.code] = true; if (state === 'menu' && e.code === 'KeyW' && !e.repeat) return begin({}); if (e.repeat || state !== 'drive') return; if (e.code === 'KeyM') openMap(!mapOpen); if (e.code === 'Escape') mapOpen ? openMap(false) : menu(); if (e.code === 'KeyC') cycleCam(); if (e.code === 'KeyT') setTime(time + 1); if (e.code === 'KeyN') setSound(!sound); if (e.code === 'KeyR') placeAt(me.x, me.z, { x: me.x + Math.cos(me.h) * 50, z: me.z + Math.sin(me.h) * 50 }); });
+  $('bDrive').onclick = () => begin({}); $('bPizza').onclick = () => begin({ pizza: 1 }); $('bRace').onclick = () => begin({ race: 1 }); $('again').onclick = () => begin(lastMode); $('toMenu').onclick = menu; $('bMenu').onclick = menu; $('bMap').onclick = mini.onclick = () => openMap(!mapOpen); $('mapX').onclick = () => openMap(false); $('bCam').onclick = cycleCam; $('bTime').onclick = () => setTime(time + 1); $('bSound').onclick = () => setSound(!sound);
+  $('bGo').onclick = () => { endRace(); if (!setDest(pickd)) return toast('No road there'); openMap(false); }; $('bJump').onclick = () => { const p = pickd; endRace(); if (run.on) { run.on = false; $('run').hidden = true; setDest(null); } placeAt(p.x, p.z); if (dest) setDest(dest); openMap(false); };
+  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && state === 'drive') e.preventDefault(); keys[e.code] = true; if (state === 'menu' && !e.repeat && /^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)) { e.preventDefault(); return begin({}); } if (e.repeat || state !== 'drive') return; if (e.code === 'KeyM') openMap(!mapOpen); if (e.code === 'Escape') mapOpen ? openMap(false) : menu(); if (e.code === 'KeyC') cycleCam(); if (e.code === 'KeyT') setTime(time + 1); if (e.code === 'KeyN') setSound(!sound); if (e.code === 'KeyR') placeAt(me.x, me.z, { x: me.x + Math.cos(me.h) * 50, z: me.z + Math.sin(me.h) * 50 }); });
   addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false; touch.go = touch.stop = touch.steer = 0; }); document.addEventListener('pointerup', e => { if (e.target.closest?.('button')) e.target.closest('button').blur(); });
   const hold = (el, k) => { const f = v => e => { e.preventDefault(); touch[k] = v; el.classList.toggle('dn', !!v); if (v) el.setPointerCapture(e.pointerId); }; el.addEventListener('pointerdown', f(1)); el.addEventListener('pointerup', f(0)); el.addEventListener('pointercancel', f(0)); }; hold($('tGo'), 'go'); hold($('tStop'), 'stop');
   const st = $('tSteer'), knob = st.firstElementChild, mvS = e => { const r = st.getBoundingClientRect(), v = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1); touch.steer = Math.sign(v) * Math.abs(v) ** 1.4; knob.style.left = 50 + v * 36 + '%'; }, end = () => { touch.steer = 0; knob.style.left = '50%'; }; st.addEventListener('pointerdown', e => { e.preventDefault(); st.setPointerCapture(e.pointerId); mvS(e); }); st.addEventListener('pointermove', e => { if (st.hasPointerCapture(e.pointerId)) mvS(e); }); st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
@@ -273,7 +295,8 @@ function controls() {
 let last = 0, slow = 0, frames = 0;
 function frame(ms) {
   requestAnimationFrame(frame); const raw = Math.min(.25, (ms - last) / 1000 || .016), dt = Math.min(.1, raw); last = ms; if (document.hidden) return;
-  if (!mapOpen) { const n = Math.ceil(dt / .017); for (let i = 0; i < n; i++) drive(dt / n); clock += dt; stepSignals(); stepTraffic(dt); stepTrains(dt); stepRun(dt); camera(dt, ms / 1000); }
+  if (!mapOpen) { const n = Math.ceil(dt / .017); for (let i = 0; i < n; i++) drive(dt / n); clock += dt; stepSignals(); stepTraffic(dt); stepTrains(dt); stepRun(dt); stepRace(dt); camera(dt, ms / 1000); }
+  stepFriends(dt);
   streamChunks(me.x + me.vx * 2, me.z + me.vz * 2, 5); if (state !== 'menu') hud(dt); stepSound(dt); if (!mapOpen) renderer.render(scene, cam);
   // hold a playable frame rate by lowering resolution, then range
   if (++frames > 90 && !mapOpen) { slow = slow * .96 + raw * .04; if (slow > .03) { if (pr > .8) { pr = Math.max(.75, pr * .8); size(); } else if (Q.mid > 2) { Q.mid = 2; Q.far = 6; scene.fog.far = 1900; } else if (renderer.shadowMap.enabled && sun.castShadow) sun.castShadow = false; frames = 0; slow = 0; } }
@@ -318,7 +341,55 @@ setSteer(steerBy);
   pad.addEventListener('pointermove', e => { if (pad.hasPointerCapture(e.pointerId)) move(e); });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, end);
 }
+/* ---------- friends: rooms joined by code ---------- */
+const ROOMS = /^(localhost|127\.)/.test(location.hostname) ? 'ws://localhost:8787' : 'wss://drive-api.jackbuzzie.com';
+const friends = new Map(); let ws = null, code = '', sent = '', sentAt = 0;
+function nameTag(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d'); g.font = '800 48px Overpass,sans-serif';
+  const w = Math.min(500, g.measureText(text).width + 44); g.fillStyle = '#00693e'; g.fillRect((512 - w) / 2, 8, w, 80); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 52, w - 24);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); s.scale.set(6, 1.125, 1); s.position.y = 3; return s;
+}
+function addFriend(p) { const f = { name: p.name, g: new THREE.Group(), to: null, look: '' }; f.g.visible = false; scene.add(f.g); friends.set(p.id, f); if (p.p) moveFriend(f, p.p); }
+function moveFriend(f, [x, z, y, h, kind, paint]) {
+  if (!CARS[kind] || !PAINT[paint]) return;
+  if (f.look !== kind + ':' + paint) { f.look = kind + ':' + paint; f.g.clear(); const m = M.car.clone(); m.color.copy(PAINT[paint]); const b = new THREE.Mesh(carGeo(kind), m); b.castShadow = true; f.g.add(b, nameTag(f.name)); }
+  if (!f.to || Math.hypot(x - f.g.position.x, z - f.g.position.z) > 40) { f.g.position.set(x, y, z); f.g.rotation.y = -h; }
+  f.to = { x, y, z, h }; f.g.visible = true;
+}
+function dropFriend(id) { const f = friends.get(id); if (f) scene.remove(f.g); friends.delete(id); }
+function stepFriends(dt) {
+  const k = Math.min(1, dt * 12);
+  for (const f of friends.values()) { if (!f.to) continue; const p = f.g.position; p.x += (f.to.x - p.x) * k; p.y += (f.to.y - p.y) * k; p.z += (f.to.z - p.z) * k; const r = -f.to.h - f.g.rotation.y; f.g.rotation.y += Math.atan2(Math.sin(r), Math.cos(r)) * k; }
+  if (ws?.readyState !== 1 || !code) return;
+  const now = performance.now(), r = v => Math.round(v * 100) / 100, msg = JSON.stringify({ p: [r(me.x), r(me.z), r(me.y), r(me.h), me.kind, me.paint] });
+  if (now - sentAt > 100 && (msg !== sent || now - sentAt > 5000)) { ws.send(msg); sent = msg; sentAt = now; }
+}
+function friendDots(g, r) { for (const f of friends.values()) { if (!f.to) continue; g.beginPath(); g.arc(f.g.position.x, f.g.position.z, r, 0, 7); g.fillStyle = '#0b57b0'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = r / 3; g.stroke(); } }
+function roomUI(note = '') {
+  const n = friends.size + 1; $('roomIn').hidden = !!code; $('roomOn').hidden = !code;
+  $('roomT').textContent = code ? `Room ${code} | ${n} ${n === 1 ? 'player' : 'players'}` : ''; $('roomE').textContent = note; $('roomE').hidden = !note;
+  $('room').textContent = code ? `Room ${code} | ${n}` : ''; $('room').hidden = !code;
+}
+function leaveRoom(note) { const old = ws; ws = null; code = ''; old?.close(); for (const id of [...friends.keys()]) dropFriend(id); roomUI(note); }
+function joinRoom(want, create) {
+  const name = $('nick').value.trim(); if (!name) return roomUI('Enter a nickname.');
+  if (!/^[A-Z2-9]{5}$/.test(want)) return roomUI('Room codes are 5 characters.');
+  leaveRoom('Connecting…'); store.set('nick', name);
+  const s = ws = new WebSocket(`${ROOMS}/room/${want}?name=${encodeURIComponent(name)}${create ? '&new=1' : ''}`); let why = '';
+  s.onmessage = e => { if (s !== ws) return; const m = JSON.parse(e.data);
+    if (m.err) why = m.err;
+    else if (m.ok) { code = want; sent = ''; m.players.forEach(addFriend); roomUI(); }
+    else if (m.join) { addFriend(m.join); sent = ''; roomUI(); toast(`${m.join.name} joined`); }
+    else if (m.left) { const f = friends.get(m.left); if (f) toast(`${f.name} left`); dropFriend(m.left); roomUI(); }
+    else { const f = friends.get(m.id); if (f) moveFriend(f, m.p); } };
+  s.onclose = () => { if (s === ws) leaveRoom(why || (code ? 'Disconnected from the room.' : 'Could not connect. Try again.')); };
+}
+$('nick').value = store.get('nick') || '';
+$('bFriends').onclick = () => { $('friends').hidden = !$('friends').hidden; };
+$('bCreate').onclick = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; joinRoom([...crypto.getRandomValues(new Uint32Array(5))].map(n => A[n % A.length]).join(''), true); };
+$('bJoin').onclick = () => joinRoom($('code').value.trim().toUpperCase(), false);
+$('bLeave').onclick = () => leaveRoom();
 const step = dt => { drive(dt); clock += dt; stepSignals(); stepTraffic(dt); stepTrains(dt); };
-window.GAME = { me, look, step, camera, toast,  cars, trains, setDest, placeAt, search, renderer, keys, cam, run, setTime, cycleCam, get route() { return route; }, get state() { return state; } };
+window.GAME = { race, me, look, step, camera, toast,  cars, trains, setDest, placeAt, search, renderer, keys, cam, run, setTime, cycleCam, get route() { return route; }, get state() { return state; } };
 const hot = window.claude?.hot; hot?.snapshot?.(snapshot); hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
 }

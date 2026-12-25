@@ -47,6 +47,10 @@ h1{margin:0 0 16px;font-weight:800;font-size:clamp(34px,8vw,44px);line-height:1;
 #tStick{display:none;right:calc(22px + var(--rr));width:150px;height:150px;border-radius:50%;border:3px solid #fff9}#tStick i{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px;border-radius:50%;background:#fff}
 .stick #tSteer,.stick #tGo,.stick #tStop{display:none}.stick #tStick{display:block}.stick.touch #mini{bottom:calc(22px + var(--b))}.stick.touch #speed{bottom:calc(188px + var(--b))}
 @media(max-height:460px){.stick.touch #mini{bottom:auto}}
+/* friends */
+.more{display:flex;gap:10px}.wide[hidden]{display:none}.wide{width:100%;margin-top:10px;border-radius:9px;background:var(--d);padding:3px 14px 0}#friends{margin-top:10px}#roomIn{display:grid;gap:8px}.join{display:flex;gap:6px}.join .find{flex:1}.join button,#bLeave{border-radius:9px;background:var(--d);padding:3px 12px 0}#code{text-transform:uppercase}#roomOn{align-items:center;margin-top:0}#roomE{margin:8px 0 0;color:var(--y)}
+#room{position:fixed;left:calc(16px + var(--l));top:calc(92px + var(--t));padding:5px 12px 2px;border-radius:9px;background:#14231bcc;font-size:14px}
+@media(max-height:460px){#room{left:auto;right:calc(16px + var(--rr));top:auto;bottom:calc(6px + var(--b))}#room{left:calc(128px + var(--l));right:auto;bottom:auto;top:calc(84px + var(--t))}}
 /* map */
 #mapw{position:fixed;inset:0;background:#b2cea0;color:var(--ink)}#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #mapw .find{position:absolute;left:calc(16px + var(--l));top:calc(16px + var(--t));width:min(360px,calc(100% - 118px))}#mapw .find input{box-shadow:0 4px 16px #0003}
@@ -67,6 +71,7 @@ h1{margin:0 0 16px;font-weight:800;font-size:clamp(34px,8vw,44px);line-height:1;
 <div id="speed" class="hud"><div id="lim"></div><div><span id="spd">0</span> <small>km/h</small></div></div>
 <div id="run" class="hud sign" hidden><b id="runT"></b><span id="runS"></span></div>
 <div id="help" hidden>Arrows or WASD to drive | Drag to look around | Space handbrake | R back to road | M map</div>
+<div id="room" class="hud" hidden></div>
 <div id="toast" role="status"></div>
 <div id="touch"><div id="tSteer"><i></i></div><div id="tStick"><i></i></div><button id="tStop">Brake</button><button id="tGo">Go</button></div>
 <div id="mapw" hidden><canvas id="map" aria-label="Map"></canvas>
@@ -78,6 +83,9 @@ h1{margin:0 0 16px;font-weight:800;font-size:clamp(34px,8vw,44px);line-height:1;
 <div class="row"><div id="kinds"></div><div id="paints"></div></div>
 <div class="row" id="steerRow"><span>Steering</span><div id="steers"><button type="button" data-v="tilt">Tilt</button><button type="button" data-v="slider">Slider</button><button type="button" data-v="stick">Joystick</button></div></div>
 <div class="go"><button id="bDrive" class="main">Drive<small>Go anywhere</small></button><button id="bPizza">Pizza run<small id="best"></small></button></div>
+<div class="more"><button type="button" id="bRace" class="wide">Comenarra race</button><button type="button" id="bFriends" class="wide" hidden>Play with friends</button></div>
+<div id="friends" hidden><div id="roomIn"><div class="find"><input id="nick" maxlength="16" placeholder="Nickname" aria-label="Nickname" autocomplete="off"></div><div class="join"><div class="find"><input id="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button type="button" id="bJoin">Join</button><button type="button" id="bCreate">Create</button></div></div>
+<div id="roomOn" class="row" hidden><span id="roomT"></span><button type="button" id="bLeave">Leave</button></div><p id="roomE" role="status" hidden></p></div>
 <p class="src">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>, Microsoft | Addresses: G-NAF © Geoscape Australia | <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain</a></p></div></div>
 <div id="over" hidden><div class="sign"><h1 id="overT"></h1><div id="overB"></div><div class="go"><button id="again" class="main">Go again</button><button id="toMenu">Menu</button></div></div></div>
 <div id="load"><div><h1>Drive <small class="beta">Beta</small></h1><span><i id="bar"></i></span><p id="loadT">Loading the map</p></div></div>
