@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Drive (Beta)</title>
+<link rel="stylesheet" href="/fonts/barlow.css">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--g:#00693e;--d:#00492b;--w:#fff;--y:#ffcf1a;--r:#d3202a;--ink:#14231b;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--rr:env(safe-area-inset-right,0px)}
@@ -51,6 +52,7 @@ h1{margin:0 0 16px;font-weight:800;font-size:clamp(34px,8vw,44px);line-height:1;
 .more{display:flex;gap:10px}.wide[hidden]{display:none}.wide{width:100%;margin-top:10px;border-radius:9px;background:var(--d);padding:3px 14px 0}#friends{margin-top:10px}#roomIn{display:grid;gap:8px}.join{display:flex;gap:6px}.join .find{flex:1}.join button,#bLeave{border-radius:9px;background:var(--d);padding:3px 12px 0}#code{text-transform:uppercase}#roomOn{align-items:center;margin-top:0}#roomE{margin:8px 0 0;color:var(--y)}
 #room{position:fixed;left:calc(16px + var(--l));top:calc(92px + var(--t));padding:5px 12px 2px;border-radius:9px;background:#14231bcc;font-size:14px}
 @media(max-height:460px){#room{left:auto;right:calc(16px + var(--rr));top:auto;bottom:calc(6px + var(--b))}#room{left:calc(128px + var(--l));right:auto;bottom:auto;top:calc(84px + var(--t))}}
+#challenge{position:fixed;z-index:5;left:50%;top:30%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);text-align:center;font-size:18px}#challenge .go button{text-align:center}
 /* map */
 #mapw{position:fixed;inset:0;background:#b2cea0;color:var(--ink)}#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #mapw .find{position:absolute;left:calc(16px + var(--l));top:calc(16px + var(--t));width:min(360px,calc(100% - 118px))}#mapw .find input{box-shadow:0 4px 16px #0003}
@@ -62,28 +64,53 @@ h1{margin:0 0 16px;font-weight:800;font-size:clamp(34px,8vw,44px);line-height:1;
 #load{position:fixed;inset:0;background:var(--g);display:grid;place-items:center}#load div{width:min(320px,80vw)}#load h1{margin-bottom:22px}#load span{display:block;height:8px;border-radius:4px;background:var(--d);overflow:hidden}#bar{display:block;height:100%;width:2%;background:var(--y)}#loadT{margin:14px 0 0;font-weight:600}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .beta{font-size:14px;letter-spacing:0;vertical-align:middle;border:2px solid var(--w);border-radius:20px;padding:3px 10px 0}
+/* menu: same look as the rest of jackbuzzie.com (see /site.css) */
+#menu{--bg:#f8f9fa;--text:#1a1a1a;--muted:#5f666d;--card:#fff;--line:rgba(0,0,0,.07)}
+@media(prefers-color-scheme:dark){#menu{--bg:#191919;--text:#ebebeb;--muted:#9b9b9b;--card:#202020;--line:rgba(255,255,255,.08);color-scheme:dark}}
+#menu .sign{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px #0003;font-family:Barlow,sans-serif;width:min(400px,100%);padding:20px}
+#menu h1{display:flex;align-items:center;gap:10px;font-size:2.2rem;font-weight:800;margin-bottom:14px}
+#menu .beta{font-size:.75rem;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:1px 9px}
+#menu .home{margin-left:auto;color:var(--muted);display:flex;padding:6px}
+#menu button,#menu input{font-family:Barlow,sans-serif;font-weight:600}
+#menu .find input{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:0 14px}
+#menu .find input::placeholder{color:var(--muted)}
+#menu #kinds button{color:var(--muted);background:none;border-radius:10px;padding:0 12px}
+#menu #kinds [aria-pressed=true],#menu #steers [aria-pressed=true]{background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1px var(--line),0 2px 8px #0000000f}
+#menu #steers button{color:var(--muted);border-radius:10px}
+#menu #paints button{width:28px;height:28px;min-height:28px;border-radius:50%;border:0;align-self:center;box-shadow:inset 0 0 0 1px #0002}
+#menu #paints [aria-pressed=true]{outline:2px solid var(--text);outline-offset:2px}
+#menu .go,#menu .more{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+#menu .go{margin-top:16px}
+#menu .go button,#menu .more button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:88px;margin:0;padding:8px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 24px rgba(0,0,0,.04);font-weight:800;font-size:1.05rem;text-align:center}
+#menu .go svg,#menu .more svg{width:30px;height:30px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#menu .src{color:var(--muted);text-align:center;font-weight:500;font-size:11px}
+#menu .join button,#menu #bLeave{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 12px}
+#menu #roomE{color:#e5484d}
+#menu .go button:hover,#menu .more button:hover{box-shadow:0 10px 30px rgba(0,0,0,.12)}
+@media(max-height:460px){#menu .sign{padding:14px 16px}#menu h1{font-size:1.6rem;margin-bottom:8px}#menu .go,#menu .more{margin-top:8px}#menu .go button,#menu .more button{flex-direction:row;height:48px;border-radius:12px;font-size:1rem}#menu .go svg,#menu .more svg{width:22px;height:22px}}
 </style></head><body>
 <canvas id="view" aria-label="Driving view"></canvas>
 <div id="where" class="hud sign"><div id="street"></div><div id="suburb"></div></div>
 <div id="nav" class="sign" hidden><div id="navT"></div><span id="navD"></span><span id="navR"></span></div>
-<div id="bar2" class="hud"><button id="bMap">Map</button><button id="bCam">Camera</button><button id="bTime">Day</button><button id="bSound">Sound on</button><button id="bMenu">Menu</button></div>
+<div id="bar2" class="hud"><button id="bCam">Camera</button><button id="bTime">Day</button><button id="bSound">Sound on</button><button id="bMenu">Menu</button></div>
 <canvas id="mini" class="hud" role="button" aria-label="Open map"></canvas>
 <div id="speed" class="hud"><div id="lim"></div><div><span id="spd">0</span> <small>km/h</small></div></div>
 <div id="run" class="hud sign" hidden><b id="runT"></b><span id="runS"></span></div>
 <div id="help" hidden>Arrows or WASD to drive | Drag to look around | Space handbrake | R back to road | M map</div>
 <div id="room" class="hud" hidden></div>
 <div id="toast" role="status"></div>
+<div id="challenge" class="sign" hidden><div id="chT"></div><div class="go"><button type="button" id="chYes" class="main">Race</button><button type="button" id="chNo">Not now</button></div></div>
 <div id="touch"><div id="tSteer"><i></i></div><div id="tStick"><i></i></div><button id="tStop">Brake</button><button id="tGo">Go</button></div>
 <div id="mapw" hidden><canvas id="map" aria-label="Map"></canvas>
 <div class="find"><input id="q" type="search" placeholder="Address or place" aria-label="Address or place" autocomplete="off" spellcheck="false"><div class="list" id="qL"></div></div>
 <button id="mapX">Close</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
 <div id="pick" class="sign" hidden><div id="pickT"></div><div id="pickS"></div><div class="go"><button id="bGo" class="main">Drive there</button><button id="bJump">Jump there</button></div></div></div>
-<div id="menu" hidden><div class="sign"><h1>Drive <small class="beta">Beta</small></h1>
+<div id="menu" hidden><div class="sign"><h1>Drive <small class="beta">Beta</small><a class="home" href="/" aria-label="Home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7M6 9.5V20h12V9.5"/></svg></a></h1>
 <div class="find"><input id="from" type="search" placeholder="Address or place (optional)" aria-label="Start at an address or place" autocomplete="off" spellcheck="false"><div class="list" id="fromL"></div></div>
 <div class="row"><div id="kinds"></div><div id="paints"></div></div>
 <div class="row" id="steerRow"><span>Steering</span><div id="steers"><button type="button" data-v="tilt">Tilt</button><button type="button" data-v="slider">Slider</button><button type="button" data-v="stick">Joystick</button></div></div>
-<div class="go"><button id="bDrive" class="main">Drive<small>Go anywhere</small></button><button id="bPizza">Pizza run<small id="best"></small></button></div>
-<div class="more"><button type="button" id="bRace" class="wide">Comenarra race</button><button type="button" id="bFriends" class="wide">Play with friends</button></div>
+<div class="go"><button id="bDrive" class="main"><svg viewBox="0 0 24 24" stroke="#3f7894" aria-hidden="true"><path d="M4 19 8 5M20 19 16 5M12 6v2M12 11v2M12 16v2"/></svg><span>Drive</span></button><button id="bPizza"><svg viewBox="0 0 24 24" stroke="#F6891F" aria-hidden="true"><path d="M3 7q9-5 18 0L12 22zM5 10q7-3 14 0M10 13h.01M13 16h.01"/></svg><span>Pizza run</span><small id="best" hidden></small></button></div>
+<div class="more"><button type="button" id="bRace" class="wide"><svg viewBox="0 0 24 24" stroke="#ef5b4a" aria-hidden="true"><path d="M5 21V4h13l-2 4 2 4H5"/></svg><span>Comenarra race</span></button><button type="button" id="bFriends" class="wide"><svg viewBox="0 0 24 24" stroke="#9c80a6" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg><span>Play with friends</span></button></div>
 <div id="friends" hidden><div id="roomIn"><div class="find"><input id="nick" maxlength="16" placeholder="Nickname" aria-label="Nickname" autocomplete="off"></div><div class="join"><div class="find"><input id="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button type="button" id="bJoin">Join</button><button type="button" id="bCreate">Create</button></div></div>
 <div id="roomOn" class="row" hidden><span id="roomT"></span><button type="button" id="bLeave">Leave</button></div><p id="roomE" role="status" hidden></p></div>
 <p class="src">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>, Microsoft | Addresses: G-NAF © Geoscape Australia | <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain</a></p></div></div>
