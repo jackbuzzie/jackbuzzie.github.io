@@ -34,8 +34,8 @@ function buildCar() {
 const keys = {}, touch = { steer: 0, go: 0, stop: 0 };
 const look = { yaw: 0, pitch: 0, zoom: 1, hold: 0, idle: 9 };
 let state = 'menu', camMode = 1, camYaw = 0, paused = false, sound = store.get('sound') !== '0';
-function placeAt(x, z, faceTo) {
-  const n = nearestRoad(x, z, e => e.c > 0 && e.c < 8); let dx = n.dx, dz = n.dz; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+function placeAt(x, z, faceTo, ok = e => e.c > 0 && e.c < 8) {
+  const n = nearestRoad(x, z, ok); let dx = n.dx, dz = n.dz; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
   if (!n.e.one && faceTo && (faceTo.x - n.x) * dx + (faceTo.z - n.z) * dz < 0) { dx = -dx; dz = -dz; }
   const o = n.e.one ? 0 : n.e.hw * .45; me.x = n.x + dz * o; me.z = n.z - dx * o; me.y = surfaceH(me.x, me.z, 1e9); me.h = Math.atan2(dz, dx); camYaw = me.h; me.vx = me.vz = me.vy = me.yaw = 0; cars.forEach(c => { if (Math.hypot(c.x - me.x, c.z - me.z) < 14) c.dead = true; }); cam.userData.snap = true;
 }
@@ -199,12 +199,18 @@ const race = { id: 'comenarra', on: false, cd: 0, t: 0, go: 0, vs: false, beaten
 const bestKey = () => race.id === 'comenarra' ? (race.traffic ? 'race2' : 'race2off') : `best-${race.id}${race.traffic ? '' : '-off'}`; // best times are kept apart, with and without traffic
 const secs = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 function endRace() { if (!race.on) return; race.on = false; $('run').hidden = true; setDest(null); }
+// starts and finishes stay 120 m inside the edge of the map
+function inMap(r) {
+  const m = D.meta, ok = q => q[0] > m.x0 + 120 && q[0] < m.x1 - 120 && q[1] > m.z0 + 120 && q[1] < m.z1 - 120;
+  const i = r.P.findIndex(ok), j = r.P.findLastIndex(ok), P = r.P.slice(i, j + 1).map(q => [q[0], q[1], q[2] - r.P[i][2], q[3]]), e = P[P.length - 1];
+  return { P, L: e[2], end: { x: e[0], z: e[1] }, i: 0 };
+}
 function startRace(id, go) {
   race.id = id; // in a room, the others get 10 seconds to accept, and everyone starts together
-  const { names, from, to } = raceInfo(race.id), r = findRoute(...from, ...to, e => names.includes(e.name)), [a, b] = [r.P[2], r.P[5]];
-  placeAt(a[0], a[1], { x: b[0], z: b[1] }); const call = !go && code && friends.size > 0; race.vs = !!go || call; race.go = go || performance.now() + (call ? 10000 : 3000); if (call) ws.send(JSON.stringify({ race: id }));
+  const { names, from, to } = raceInfo(race.id), onRoad = e => names.includes(e.name), r = inMap(findRoute(...from, ...to, onRoad)), [a, b] = [r.P[2], r.P[5]];
+  placeAt(a[0], a[1], { x: b[0], z: b[1] }, onRoad); const call = !go && code && friends.size > 0; race.vs = !!go || call; race.go = go || performance.now() + (call ? 10000 : 3000); if (call) ws.send(JSON.stringify({ race: id }));
   race.traffic = traffic; race.on = true; race.cd = Math.max(.01, (race.go - performance.now()) / 1000); race.t = 0; race.beaten = 0; invite = null; $('challenge').hidden = true;
-  dest = { n: 'Finish', x: to[0], z: to[1] }; route = r; drawRoute(); $('nav').hidden = false; beacon.visible = true; beacon.position.set(r.end.x, surfaceH(r.end.x, r.end.z, 1e9) - 1, r.end.z);
+  dest = { n: 'Finish', x: r.end.x, z: r.end.z }; route = r; drawRoute(); $('nav').hidden = false; beacon.visible = true; beacon.position.set(r.end.x, surfaceH(r.end.x, r.end.z, 1e9) - 1, r.end.z);
   $('run').hidden = false; $('run').classList.remove('low'); $('runT').textContent = Math.ceil(race.cd); $('runS').textContent = race.vs ? 'Waiting for the others' : 'Get ready';
 }
 function stepRace(dt) {
