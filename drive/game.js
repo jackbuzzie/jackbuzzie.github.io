@@ -180,15 +180,15 @@ function stepRun(dt) { if (!run.on || mapOpen || state !== 'drive') return; run.
 // id, name, roads, then one [start, finish, km, label] per direction (dual carriageways need their own ends)
 const RACES = [
   ['comenarra', 'The Comenarra Parkway', ['The Comenarra Parkway', 'Doncaster Avenue', 'Yanko Road'],
-    [[-21.8, 922], [4278.7, 4356.6], 6.9, 'N → S'], [[4278.7, 4356.6], [-21.8, 922], 6.9, 'S → N']],
+    [[-21.8, 922], [4278.7, 4356.6], 6.7, 'N → S'], [[4278.7, 4356.6], [-21.8, 922], 6.7, 'S → N']],
   ['pennant', 'Pennant Hills Road', ['Pennant Hills Road'],
-    [[2481.8, -457.6], [-3114.7, 4477.1], 8.7, 'N → S'], [[-3126.1, 4477], [2475.9, -464], 8.7, 'S → N']],
+    [[2481.8, -457.6], [-3114.7, 4477.1], 8.6, 'N → S'], [[-3126.1, 4477], [2475.9, -464], 8.6, 'S → N']],
   ['m2', 'M2 Hills Motorway', ['M2 Hills Motorway'],
-    [[-293.3, 4482.6], [-3384.7, 4076.6], 3.3, 'E → W'], [[-2993, 4004], [-236.1, 4482.5], 3, 'W → E']],
+    [[-293.3, 4482.6], [-3384.7, 4076.6], 2.7, 'E → W'], [[-2993, 4004], [-236.1, 4482.5], 2.4, 'W → E']],
   ['kissing', 'Kissing Point Road', ['Kissing Point Road'],
-    [[2485.2, 4141.2], [4281, 1278.7], 3.8, 'S → N'], [[4281, 1278.7], [2485.2, 4141.2], 3.8, 'N → S']],
+    [[2485.2, 4141.2], [4281, 1278.7], 3.5, 'S → N'], [[4281, 1278.7], [2485.2, 4141.2], 3.5, 'N → S']],
   ['beecroft', 'Beecroft Road', ['Beecroft Road'],
-    [[-1575.2, 1948.6], [-195.9, 4475.3], 3.5, 'N → S'], [[-209.3, 4477.8], [-1787.4, 2098], 3.2, 'S → N']],
+    [[-1575.2, 1948.6], [-195.9, 4475.3], 3.3, 'N → S'], [[-209.3, 4477.8], [-1787.4, 2098], 3.1, 'S → N']],
 ];
 function raceInfo(id) {
   const rev = /-r$/.test(id), x = RACES.find(r => r[0] === id.replace(/-r$/, '')); if (!x) return null;
@@ -300,14 +300,14 @@ function camera(dt, t) {
 /* ---------- menu and controls ---------- */
 function begin(mode) { tiltStart(); audio(); ac?.resume?.(); lastMode = mode.race ? { race: mode.race } : mode; if (!mode.pizza && !mode.race && startAt) placeAt(startAt.x, startAt.z); $('menu').hidden = $('over').hidden = true; document.body.classList.add('driving'); state = 'drive'; run.on = race.on = false; $('run').hidden = true; setDest(null); if (mode.pizza) startRun(); if (mode.race) startRace(mode.race, mode.go); if (!coarse && !store.get('told2')) { $('help').hidden = false; store.set('told2', 1); setTimeout(() => $('help').hidden = true, 9000); } }
 let startAt = null, lastMode = {}; const swatch = () => { [...$('kinds').children].forEach((b, i) => b.setAttribute('aria-pressed', i === me.kind)); [...$('paints').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === me.paint)); };
-function menu() { state = 'menu'; run.on = race.on = false; setDest(null); document.body.classList.remove('driving'); $('menu').hidden = false; $('over').hidden = true; $('run').hidden = true; $('best').textContent = store.get('best') ? `Best $${store.get('best')}` : 'Beat the clock'; }
+function menu() { state = 'menu'; run.on = race.on = false; setDest(null); document.body.classList.remove('driving'); $('menu').hidden = false; $('over').hidden = true; $('run').hidden = true; $('best').textContent = store.get('best') ? `Best $${store.get('best')}` : ''; }
 function cycleCam() { look.yaw = look.pitch = 0; look.zoom = 1; camMode = (camMode + 1) % 3; me.body.visible = camMode !== 2; me.wheels.forEach(w => w.p.visible = camMode !== 2); cam.userData.snap = true; }
 function setSound(v) { sound = v; store.set('sound', v ? 1 : 0); $('bSound').textContent = v ? 'Sound on' : 'Sound off'; if (v) audio(); }
 function controls() {
   CARS.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = c.n; b.onclick = () => { me.kind = i; store.set('kind', i); buildCar(); swatch(); }; $('kinds').append(b); });
   [0, 2, 4, 5, 6, 8].forEach(i => { const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.ariaLabel = ['White', '', 'Silver', '', 'Black', 'Blue', 'Red', '', 'Green'][i]; b.style.background = '#' + PAINT[i].getHexString(); b.onclick = () => { me.paint = i; store.set('paint', i); buildCar(); swatch(); }; $('paints').append(b); }); swatch();
   bindSearch($('from'), $('fromL'), o => { startAt = o; placeAt(o.x, o.z); }); bindSearch($('q'), $('qL'), o => { mv.x = o.x; mv.z = o.z; mv.k = Math.max(mv.k, .8); setPick(o); });
-  $('bDrive').onclick = () => begin({}); $('bPizza').onclick = () => begin({ pizza: 1 }); $('bRace').onclick = () => { $('races').hidden = !$('races').hidden; $('friends').hidden = true; }; $('again').onclick = () => begin(lastMode); $('toMenu').onclick = menu; $('bMenu').onclick = menu; mini.onclick = () => openMap(!mapOpen); $('mapX').onclick = () => openMap(false); $('bCam').onclick = cycleCam; $('bTime').onclick = () => setTime(time + 1); $('bSound').onclick = () => setSound(!sound);
+  $('bDrive').onclick = () => begin({}); $('bPizza').onclick = () => begin({ pizza: 1 }); $('again').onclick = () => begin(lastMode); $('toMenu').onclick = menu; $('bMenu').onclick = menu; mini.onclick = () => openMap(!mapOpen); $('mapX').onclick = () => openMap(false); $('bCam').onclick = cycleCam; $('bTime').onclick = () => setTime(time + 1); $('bSound').onclick = () => setSound(!sound);
   $('bGo').onclick = () => { endRace(); if (!setDest(pickd)) return toast('No road there'); openMap(false); }; $('bJump').onclick = () => { const p = pickd; endRace(); if (run.on) { run.on = false; $('run').hidden = true; setDest(null); } placeAt(p.x, p.z); if (dest) setDest(dest); openMap(false); };
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && state === 'drive') e.preventDefault(); keys[e.code] = true; if (state === 'menu' && !e.repeat && /^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)) { e.preventDefault(); return begin({}); } if (e.repeat || state !== 'drive') return; if (e.code === 'KeyM') openMap(!mapOpen); if (e.code === 'Escape') mapOpen ? openMap(false) : menu(); if (e.code === 'KeyC') cycleCam(); if (e.code === 'KeyT') setTime(time + 1); if (e.code === 'KeyN') setSound(!sound); if (e.code === 'KeyR') placeAt(me.x, me.z, { x: me.x + Math.cos(me.h) * 50, z: me.z + Math.sin(me.h) * 50 }); });
   addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false; touch.go = touch.stop = touch.steer = 0; }); document.addEventListener('pointerup', e => { if (e.target.closest?.('button')) e.target.closest('button').blur(); });
@@ -437,13 +437,23 @@ function raceBoard(time, withTraffic, id = race.id) { $('lbRace').value = id; my
 for (const b of $('lbTabs').children) b.onclick = () => { shown = b.dataset.v === '1'; board(); };
 $('lbSend').onclick = () => { const name = $('lbName').value.trim(); if (!name) return void ($('lbNote').textContent = 'Enter a nickname.'); store.set('nick', name); board({ name, time: myTime, traffic: myTraffic, race: race.id }); };
 $('lbName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('lbSend').click(); };
-for (const [id, name, , ...dirs] of RACES) {
-  const row = document.createElement('div'), label = document.createElement('span'), len = document.createElement('small'); row.className = 'rr'; len.textContent = `${Math.max(dirs[0][2], dirs[1][2])} km`; label.append(name, len); row.append(label);
-  dirs.forEach(([, , , way], i) => { const rid = i ? id + '-r' : id, b = document.createElement('button'); b.type = 'button'; b.textContent = way; b.onclick = () => begin({ race: rid }); row.append(b); $('lbRace').add(new Option(`${name} | ${way}`, rid)); });
-  $('races').append(row);
+// race tab: pick a road, then a direction, then Start
+let sel = RACES.findIndex(r => r[0] === store.get('pick')), back = 0; if (sel < 0) sel = 0;
+const picked = () => RACES[sel][0] + (back ? '-r' : '');
+function drawRaces() {
+  [...$('races').children].forEach((b, i) => b.setAttribute('aria-pressed', i === sel));
+  [...$('ways').children].forEach((b, i) => { b.textContent = RACES[sel][3 + i][3]; b.setAttribute('aria-pressed', i === back); });
 }
+RACES.forEach(([id, name, , ...dirs], n) => {
+  const row = document.createElement('button'), label = document.createElement('span'), len = document.createElement('small'); row.type = 'button'; row.className = 'item'; label.textContent = name; len.textContent = `${Math.max(dirs[0][2], dirs[1][2])} km`; row.append(label, len);
+  row.onclick = () => { sel = n; store.set('pick', id); drawRaces(); }; $('races').append(row);
+  dirs.forEach(([, , , way], i) => $('lbRace').add(new Option(`${name} | ${way}`, i ? id + '-r' : id)));
+});
+[0, 1].forEach(i => { const b = document.createElement('button'); b.type = 'button'; b.onclick = () => { back = i; drawRaces(); }; $('ways').append(b); });
+drawRaces();
+$('bStart').onclick = () => begin({ race: picked() });
 $('lbRace').onchange = () => { lastMode = { race: $('lbRace').value }; board(); };
-$('bBoard').onclick = () => { $('menu').hidden = true; state = 'over'; lastMode = { race: race.id }; $('overT').textContent = 'Leaderboard'; $('overB').textContent = ''; raceBoard(0, traffic); $('again').textContent = 'Race'; $('over').hidden = false; };
+$('bBoard').onclick = () => { $('menu').hidden = true; state = 'over'; lastMode = { race: picked() }; $('overT').textContent = 'Leaderboard'; $('overB').textContent = ''; raceBoard(0, traffic, picked()); $('again').textContent = 'Race'; $('over').hidden = false; };
 const setTraffic = v => { traffic = v; store.set('traffic', v ? '1' : '0'); for (const b of $('traf').children) b.setAttribute('aria-pressed', b.dataset.v === (v ? '1' : '0')); };
 for (const b of $('traf').children) b.onclick = () => setTraffic(b.dataset.v === '1');
 setTraffic(traffic);
@@ -451,7 +461,13 @@ setTraffic(traffic);
 for (const type of ['touchstart', 'touchend']) $('touch').addEventListener(type, e => e.preventDefault(), { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 $('nick').value = store.get('nick') || '';
-$('bFriends').onclick = () => { $('friends').hidden = !$('friends').hidden; $('races').hidden = true; };
+$('bRoomDrive').onclick = () => begin({});
+// menu tabs and the settings panel
+const showTab = id => { for (const b of $('tabs').children) { const on = b.dataset.t === id; b.setAttribute('aria-pressed', on); $(b.dataset.t).hidden = !on; } };
+for (const b of $('tabs').children) b.onclick = () => showTab(b.dataset.t);
+const showSettings = on => { $('set').hidden = !on; $('main').hidden = on; $('bSet').setAttribute('aria-expanded', on); };
+$('bSet').onclick = () => showSettings($('set').hidden); $('bSetX').onclick = () => showSettings(false);
+showTab('pDrive');
 $('bCreate').onclick = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; joinRoom([...crypto.getRandomValues(new Uint32Array(5))].map(n => A[n % A.length]).join(''), true); };
 $('bJoin').onclick = () => joinRoom($('code').value.trim().toUpperCase(), false);
 $('bLeave').onclick = () => leaveRoom();
