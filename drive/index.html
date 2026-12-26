@@ -112,6 +112,32 @@ h1{margin:0 0 16px;font-weight:800;font-size:clamp(34px,8vw,44px);line-height:1;
 #lbTabs{display:flex;gap:6px;margin-top:10px}#lbTabs button{border-radius:9px;background:none;padding:0 12px}#lbTabs [aria-pressed=true]{background:var(--w);color:var(--g)}
 #lb{margin:10px 0 0;padding-left:28px;max-height:min(280px,36vh);overflow:auto}#lb li span{float:right;font-variant-numeric:tabular-nums}#lbNote{margin:8px 0 0}#lbAdd{margin-top:10px}#lbAdd button{border-radius:9px;background:var(--d);padding:0 12px}
 #lbRace{width:100%;height:40px;margin-top:10px;border:0;border-radius:9px;padding:0 10px;background:var(--w);color:var(--ink);font:inherit;font-size:16px}
+/* in-game interface */
+body{--bg:#f8f9fa;--tx:#1a1a1a;--mu:#5f666d;--cd:#fff;--sg:#eceef1;--sh:0 4px 14px #0002}
+@media(prefers-color-scheme:dark){body{--bg:#16191c;--tx:#f1f3f4;--mu:#a3aab1;--cd:#23272b;--sg:#2a2f34}}
+#where,#nav,#run,#speed,#pick,#over .sign,#challenge,#mapX,#zin,#zout,#mapw .find input{font-family:Barlow,sans-serif}
+#where,#run,#pick,#over .sign,#challenge{background:var(--bg)!important;color:var(--tx)!important;box-shadow:var(--sh)!important;border:0}
+#where{padding:7px 16px 9px!important;border-radius:22px!important;max-width:calc(100vw - 192px)!important}#street{font-size:18px!important;font-weight:800}#suburb{font-size:12px!important;color:var(--mu);font-weight:600}
+body.driving #bar2,body.touch.driving #bar2{top:calc(12px + var(--t))!important;bottom:auto!important;right:calc(14px + var(--rr))!important;flex-direction:row!important;gap:8px!important}
+#bar2 button,#bar2 button:hover{width:44px;height:44px;border-radius:50%!important;background:var(--bg)!important;color:var(--tx);box-shadow:var(--sh);padding:0!important;display:grid;place-items:center}
+#mini{border-width:3px}
+#speed{background:var(--bg);color:var(--tx);border-radius:40px;padding:6px 18px 6px 6px;text-shadow:none!important;box-shadow:var(--sh)}.driving:not(.mapping) #speed{gap:10px}
+#spd{font-size:34px!important}#speed small{color:var(--mu)}#lim{width:48px!important;height:48px!important;font-size:19px!important;border-width:5px!important}
+#nav{background:#00693e!important;color:#fff!important;box-shadow:var(--sh)!important;border-radius:18px!important;padding:8px 18px 10px!important}#navT,#navD{font-size:17px!important}#navD{color:#fff!important}
+#run{border-radius:30px!important;padding:6px 20px 8px!important}#run b{font-size:28px!important}#run span{font-size:12px;color:var(--mu)}#run.low{background:var(--r)!important;color:#fff!important}#run.low span{color:#fff}
+@media(max-width:900px){body.driving:has(#nav:not([hidden])) #where{display:none}body.driving #nav{left:14px;transform:none;top:calc(12px + var(--t));max-width:calc(100vw - 192px)}body.touch.driving #run{top:calc(92px + var(--t))}}
+@media(orientation:portrait){.touch #tSteer{width:164px;left:14px}}
+#mapw .find input{border-radius:14px!important;height:48px}#mapX,#zin,#zout{border-radius:50%!important;width:46px;padding:0!important;background:var(--bg);color:var(--tx)}#mapX{width:48px;height:48px!important}
+#pick{left:50%!important;transform:translateX(-50%)!important;bottom:0!important;width:min(440px,100%)!important;border-radius:26px 26px 0 0!important;padding:18px 16px calc(16px + var(--b))!important}
+body:has(#pick:not([hidden])) #zin{bottom:calc(266px + var(--b))}body:has(#pick:not([hidden])) #zout{bottom:calc(214px + var(--b))}
+#pick .go,#over .go,#challenge .go{display:flex;flex-direction:column;gap:8px}#pick .go button,#over .go button,#challenge .go button{background:var(--cd)!important;color:var(--tx)!important;border-radius:14px!important;text-align:center!important;justify-content:center;min-height:48px;border:1px solid #8883!important}
+#pick .go .main,#over .go .main,#challenge .go .main{background:#00693e!important;color:#fff!important;min-height:58px;border-radius:18px!important;text-transform:uppercase;letter-spacing:.09em;font-weight:800;font-size:19px}
+#over{padding:0!important;place-items:end center!important}#over .sign{width:min(460px,100%)!important;border-radius:26px 26px 0 0!important;padding:20px 16px calc(16px + var(--b))!important}#over h1{font-size:40px;margin:0;text-align:center}
+#overB{text-align:center;color:var(--mu);margin-bottom:12px}
+#lbRace,#lbName{background:var(--cd)!important;color:var(--tx)!important;border:1px solid #8883!important;border-radius:12px!important}
+#lbTabs{background:var(--sg);padding:4px;border-radius:14px}#lbTabs button{flex:1;border:0;border-radius:10px!important;background:none!important;color:var(--mu)!important;min-height:38px}#lbTabs [aria-pressed=true]{background:var(--cd)!important;color:var(--tx)!important}
+#lb{list-style-position:inside;padding:0!important}#lb li{background:var(--cd);border-radius:12px;padding:9px 14px;margin-bottom:6px}#lbNote{color:var(--mu)}
+#challenge{border-radius:22px!important;width:300px!important;padding:18px!important}
 </style>
 <script>
 // visitor counts, as on the rest of jackbuzzie.com (only on the real domain)
@@ -126,7 +152,7 @@ if (/^(www\.)?jackbuzzie\.com$/.test(location.hostname)) {
 <canvas id="view" aria-label="Driving view"></canvas>
 <div id="where" class="hud sign"><div id="street"></div><div id="suburb"></div></div>
 <div id="nav" class="sign" hidden><div id="navT"></div><span id="navD"></span><span id="navR"></span></div>
-<div id="bar2" class="hud"><button id="bCam">Camera</button><button id="bTime">Day</button><button id="bSound">Sound on</button><button id="bMenu">Menu</button></div>
+<div id="bar2" class="hud"><button id="bCam" aria-label="Change view" title="Change view"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="bTime" aria-label="Time: Day" title="Day"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg></button><button id="bMenu" aria-label="Pause" title="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button></div>
 <canvas id="mini" class="hud" role="button" aria-label="Open map"></canvas>
 <div id="speed" class="hud"><div id="lim"></div><div><span id="spd">0</span> <small>km/h</small></div></div>
 <div id="run" class="hud sign" hidden><b id="runT"></b><span id="runS"></span></div>
@@ -137,7 +163,7 @@ if (/^(www\.)?jackbuzzie\.com$/.test(location.hostname)) {
 <div id="touch"><div id="tSteer"><i></i></div><div id="tStick"><i></i></div><button id="tStop">Brake</button><button id="tGo">Go</button></div>
 <div id="mapw" hidden><canvas id="map" aria-label="Map"></canvas>
 <div class="find"><input id="q" type="search" placeholder="Address or place" aria-label="Address or place" autocomplete="off" spellcheck="false"><div class="list" id="qL"></div></div>
-<button id="mapX">Close</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
+<button id="mapX" aria-label="Close map">✕</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
 <div id="pick" class="sign" hidden><div id="pickT"></div><div id="pickS"></div><div class="go"><button id="bGo" class="main">Drive there</button><button id="bJump">Jump there</button></div></div></div>
 <div id="menu" hidden>
 <header><h1>Drive <small class="beta">Beta</small></h1><a class="ib" href="/" aria-label="Home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7M6 9.5V20h12V9.5"/></svg></a><button type="button" class="ib" id="bSet" aria-label="Settings" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></header>
@@ -161,10 +187,11 @@ if (/^(www\.)?jackbuzzie\.com$/.test(location.hostname)) {
 <h3>Car</h3><div class="seg" id="kinds"></div><div id="paints"></div>
 <div id="steerRow"><h3>Steering</h3><div class="seg" id="steers"><button type="button" data-v="tilt">Tilt</button><button type="button" data-v="slider">Slider</button><button type="button" data-v="stick">Joystick</button></div></div>
 <h3>Traffic</h3><div class="seg" id="traf"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div>
+<h3>Sound</h3><div class="seg" id="snd"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div>
 <p class="src">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>, Microsoft | Addresses: G-NAF © Geoscape Australia | <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain</a></p>
 </div>
 </div></div>
 <div id="over" hidden><div class="sign"><h1 id="overT"></h1><div id="overB"></div><div id="lbBox" hidden><select id="lbRace" aria-label="Race"></select><div id="lbTabs"><button type="button" data-v="1">Traffic</button><button type="button" data-v="0">No traffic</button></div><ol id="lb"></ol><p id="lbNote" role="status"></p><div id="lbAdd" class="join"><div class="find"><input id="lbName" maxlength="16" placeholder="Nickname" aria-label="Nickname" autocomplete="off"></div><button type="button" id="lbSend">Add time</button></div></div><div class="go"><button id="again" class="main">Go again</button><button id="toMenu">Menu</button></div></div></div>
 <div id="load"><div><h1>Drive <small class="beta">Beta</small></h1><span><i id="bar"></i></span><p id="loadT">Loading the map</p></div></div>
-<script src="three.min.js"></script><script src="world.js?v=2"></script><script src="game.js?v=3"></script>
+<script src="three.min.js"></script><script src="world.js?v=2"></script><script src="game.js?v=4"></script>
 </body></html>
