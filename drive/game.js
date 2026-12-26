@@ -247,7 +247,7 @@ function drawMap() { cancelAnimationFrame(mapReq); mapReq = requestAnimationFram
   if (mv.k > .2) for (const p of D.places) { const [x, y] = P(p.x, p.z); if (!free(x, y, 12, 12)) continue; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fillStyle = p.station ? '#f28a1e' : '#00693e'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); text(p.n, x, y + 21, '700 14px Barlow,sans-serif', '#22302a'); }
   if (mv.k > .55) for (const e of edges) if (e.name && e.c < 8 && e.L * mv.k > 90) { const [X, Z, a, b] = edgeAt(e, e.L / 2), [x, y] = P(X, Z); g.font = '600 13px Barlow,sans-serif'; if (!free(x, y, 110, 34)) continue; let an = Math.atan2(b, a); if (Math.abs(an) > Math.PI / 2) an += Math.PI; g.save(); g.translate(x, y); g.rotate(an); g.lineWidth = 3.5; g.strokeStyle = '#fff'; g.strokeText(e.name, 0, 0); g.fillStyle = '#444'; g.fillText(e.name, 0, 0); g.restore(); }
   const q = pickd || dest; if (q) { const [x, y] = P(q.x, q.z); g.beginPath(); g.arc(x, y - 18, 11, 0, 7); g.moveTo(x - 8, y - 11); g.lineTo(x, y); g.lineTo(x + 8, y - 11); g.fillStyle = '#d3202a'; g.fill(); g.beginPath(); g.arc(x, y - 18, 4, 0, 7); g.fillStyle = '#fff'; g.fill(); }
-  for (const f of friends.values()) if (f.to) { const [x, y] = P(f.g.position.x, f.g.position.z); g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = '#0b57b0'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); text(f.name, x, y - 18, '800 14px Barlow,sans-serif', '#0b57b0'); }
+  for (const f of friends.values()) if (f.to) { const [x, y] = P(f.g.position.x, f.g.position.z); g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = '#00693e'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); text(f.name, x, y - 18, '800 14px Barlow,sans-serif', '#00693e'); }
   g.translate(...P(me.x, me.z)); g.rotate(me.h); arrow(g, 12); }); }
 function openMap(on) { mapOpen = on; $('mapw').hidden = !on; document.body.classList.toggle('mapping', on); if (on) { mv.x = me.x; mv.z = me.z; mv.k = Math.max(.25, Math.min(innerWidth, 900) / 2600); setPick(null); drawMap(); } else $('q').blur(); }
 function setPick(p) { pickd = p; $('pick').hidden = !p; if (p) { $('pickT').textContent = p.n; $('pickS').textContent = suburbAt(p.x, p.z); $('bGo').hidden = run.on && state === 'drive'; } if (mapOpen) drawMap(); }
@@ -394,7 +394,7 @@ function stepFriends(dt) {
   const now = performance.now(), r = v => Math.round(v * 100) / 100, msg = JSON.stringify({ p: [r(me.x), r(me.z), r(me.y), r(me.h), me.kind, me.paint] });
   if (now - sentAt > 100 && (msg !== sent || now - sentAt > 5000)) { ws.send(msg); sent = msg; sentAt = now; }
 }
-function friendDots(g, r) { for (const f of friends.values()) { if (!f.to) continue; g.beginPath(); g.arc(f.g.position.x, f.g.position.z, r, 0, 7); g.fillStyle = '#0b57b0'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = r / 3; g.stroke(); } }
+function friendDots(g, r) { for (const f of friends.values()) { if (!f.to) continue; g.beginPath(); g.arc(f.g.position.x, f.g.position.z, r, 0, 7); g.fillStyle = '#00693e'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = r / 3; g.stroke(); } }
 function roomUI(note = '') {
   const n = friends.size + 1; $('roomIn').hidden = !!code; $('roomOn').hidden = !code;
   $('roomT').textContent = code ? `Room ${code} | ${n} ${n === 1 ? 'player' : 'players'}` : ''; $('roomE').textContent = note; $('roomE').hidden = !note;
