@@ -5,6 +5,8 @@ import {DurableObject} from 'cloudflare:workers';
 
 const ORIGINS = [/^https:\/\/(www\.)?jackbuzzie\.com$/, /^https:\/\/jackbuzzie\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const MAX_PLAYERS = 8;
+// each race and direction, with the quickest time the fastest car could manage (seconds)
+const RACES = {comenarra: 85, 'comenarra-r': 85, pennant: 108, 'pennant-r': 108, m2: 39, 'm2-r': 35, kissing: 45, 'kissing-r': 45, beecroft: 41, 'beecroft-r': 38};
 
 // The same name filter as the quizzes (quizzes/api/src/index.js), including the "blocked" table
 // Name filter. Letters are normalised first (accents stripped, 0→o, 1→i, 3→e, 4→a, 5/$→s, 7→t, @→a).
@@ -59,9 +61,9 @@ export class Room extends DurableObject {
   webSocketMessage(ws, data) {
     if (typeof data !== 'string' || data.length > 200) return;
     let m; try { m = JSON.parse(data) || {}; } catch { return; }
-    const {p, race, done} = m, {id} = ws.deserializeAttachment();
-    if (race === 1) return this.send(ws, {id, race: 1});
-    if (Number.isFinite(done)) return this.send(ws, {id, done});
+    const {p, race, done, of} = m, {id} = ws.deserializeAttachment();
+    if (race === 1 || Object.hasOwn(RACES, race)) return this.send(ws, {id, race});
+    if (Number.isFinite(done)) return this.send(ws, {id, done, of: Object.hasOwn(RACES, of) ? of : 'comenarra'});
     if (!Array.isArray(p) || p.length !== 6 || !p.every(Number.isFinite)) return;
     const me = ws.deserializeAttachment();
     me.p = p; ws.serializeAttachment(me);
@@ -71,29 +73,32 @@ export class Room extends DurableObject {
   webSocketError(ws) { this.webSocketClose(ws); }
 }
 
-// Comenarra race leaderboards (traffic on and off): each nickname keeps its best time on each. Times come from the browser, so they can be faked;
-// the limits only stop impossible times and floods. 88 s is 6.9 km at the fastest car's top speed.
+// Race leaderboards (one per race, direction and traffic on or off): each nickname keeps its best time on each. Times come from the browser, so they can be faked;
+// the limits only stop impossible times and floods.
 async function race(req, env) {
   const origin = req.headers.get('Origin') || '';
   if (!ORIGINS.some(r => r.test(origin))) return new Response('Forbidden', {status: 403});
   const reply = body => Response.json(body, {headers: {'Access-Control-Allow-Origin': origin, 'Vary': 'Origin'}});
-  let traffic = new URL(req.url).searchParams.get('traffic') === '0' ? 0 : 1;
+  const q = new URL(req.url).searchParams;
+  let traffic = q.get('traffic') === '0' ? 0 : 1, which = q.get('race') || 'comenarra';
   if (req.method === 'POST') {
     let b; try { b = JSON.parse((await req.text()).slice(0, 200)) || {}; } catch { b = {}; }
     const name = clean(b.name), time = b.time;
     traffic = b.traffic === false ? 0 : 1;
+    which = String(b.race || 'comenarra');
+    if (!Object.hasOwn(RACES, which)) return reply({err: 'Unknown race.'});
     if (!name) return reply({err: 'Enter a nickname.'});
-    if (!Number.isFinite(time) || time < 88 || time > 3600) return reply({err: 'That time cannot be added.'});
+    if (!Number.isFinite(time) || time < RACES[which] || time > 3600) return reply({err: 'That time cannot be added.'});
     if (await badName(env.DB, name)) return reply({err: 'Choose a different nickname.'});
     const ip = new TextEncoder().encode((req.headers.get('CF-Connecting-IP') || '') + Math.floor(Date.now() / 3600000));
     const key = [...new Uint8Array(await crypto.subtle.digest('SHA-256', ip))].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
     const {n} = await env.DB.prepare('INSERT INTO drive_hits (key, n, date) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET n = n + 1 RETURNING n').bind(key, Date.now()).first();
     if (n > 20) return reply({err: 'Too many tries. Try again later.'});
     await env.DB.prepare('DELETE FROM drive_hits WHERE date < ?').bind(Date.now() - 7200000).run();
-    await env.DB.prepare('INSERT INTO drive_race (key, name, time, date, traffic) VALUES (?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET name = excluded.name, time = excluded.time, date = excluded.date WHERE excluded.time < drive_race.time')
-      .bind(name.toLowerCase() + (traffic ? '' : '\noff'), name, Math.round(time * 10) / 10, Date.now(), traffic).run();
+    await env.DB.prepare('INSERT INTO drive_race (key, name, time, date, traffic, race) VALUES (?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET name = excluded.name, time = excluded.time, date = excluded.date WHERE excluded.time < drive_race.time')
+      .bind(name.toLowerCase() + (traffic ? '' : '\noff') + (which === 'comenarra' ? '' : '\n' + which), name, Math.round(time * 10) / 10, Date.now(), traffic, which).run();
   }
-  const {results} = await env.DB.prepare('SELECT name, time FROM drive_race WHERE traffic = ? ORDER BY time, date LIMIT 10').bind(traffic).all();
+  const {results} = await env.DB.prepare('SELECT name, time FROM drive_race WHERE traffic = ? AND race = ? ORDER BY time, date LIMIT 10').bind(traffic, which).all();
   return reply({top: results});
 }
 
