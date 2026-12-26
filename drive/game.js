@@ -179,6 +179,7 @@ function stepRun(dt) { if (!run.on || mapOpen || state !== 'drive') return; run.
 /* ---------- Comenarra race: north to south along The Comenarra Parkway, then to the end of Yanko Road ---------- */
 let traffic = store.get('traffic') !== '0';
 const race = { on: false, cd: 0, t: 0, go: 0, vs: false, beaten: 0 }; let invite = null;
+const bestKey = () => race.traffic ? 'race2' : 'race2off'; // best times are kept apart, with and without traffic
 const secs = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 function endRace() { if (!race.on) return; race.on = false; $('run').hidden = true; setDest(null); }
 function startRace(go) { // in a room, the others get 10 seconds to accept, and everyone starts together
@@ -193,11 +194,11 @@ function stepRace(dt) {
   const since = (performance.now() - race.go) / 1000;
   if (race.cd > 0) { race.cd = -since; if (race.cd > 0) { $('runT').textContent = Math.ceil(race.cd); return; } toast('Go!', 1.5); ding(); }
   race.t = race.vs ? since : race.t + dt; $('runT').textContent = secs(race.t); const P = route.P, q = P[route.i];
-  $('runS').textContent = Math.hypot(me.x - q[0], me.z - q[1]) > 38 ? 'Back to the route' : store.get('race2') ? `Best ${secs(+store.get('race2'))}` : 'The Comenarra Parkway';
+  $('runS').textContent = Math.hypot(me.x - q[0], me.z - q[1]) > 38 ? 'Back to the route' : store.get(bestKey()) ? `Best ${secs(+store.get(bestKey()))}` : 'The Comenarra Parkway';
   if (route.L - q[2] < 25 && Math.hypot(me.x - route.end.x, me.z - route.end.z) < 25) {
-    const t = race.t, old = +(store.get('race2') || 0), best = old ? Math.min(old, t) : t; store.set('race2', best); endRace(); ding();
+    const t = race.t, old = +(store.get(bestKey()) || 0), best = old ? Math.min(old, t) : t; store.set(bestKey(), best); endRace(); ding();
     $('overT').textContent = secs(t); const note = best === t ? 'New best' : `Best ${secs(best)}`, n = race.beaten + 1; $('overB').textContent = race.vs ? `${n + (['st', 'nd', 'rd'][n - 1] || 'th')} | ${note}` : note; if (race.vs && code) ws.send(JSON.stringify({ done: Math.round(t * 10) / 10 })); $('over').hidden = false; state = 'over'; document.body.classList.remove('driving');
-    raceBoard(race.traffic ? Math.round(t * 10) / 10 : 0, race.traffic ? '' : 'Turn traffic on to add times.');
+    raceBoard(Math.round(t * 10) / 10, race.traffic);
   }
 }
 
@@ -394,25 +395,31 @@ function challenged(name) { if (race.on && race.vs) return; invite = { go: perfo
 function stepInvite() { if (!invite) return; const left = (invite.go - performance.now()) / 1000; if (left < .5) { invite = null; $('challenge').hidden = true; } else $('chYes').textContent = `Race (${Math.ceil(left)})`; }
 $('chYes').onclick = () => { const go = invite.go; if (mapOpen) openMap(false); begin({ race: 1, go }); };
 $('chNo').onclick = () => { invite = null; $('challenge').hidden = true; };
-/* online leaderboard for the race: one best time per nickname, traffic on only */
+/* online leaderboard for the race: one best time per nickname, with a board each for traffic on and off */
 const boardURL = () => ROOMS.replace(/^ws/, 'http') + '/race';
-let myTime = 0;
-async function board(body, note) {
-  $('lbNote').textContent = 'Loading…';
+let myTime = 0, myTraffic = true, shown = true, added = false, asked = 0;
+async function board(body) {
+  const n = ++asked; $('lb').replaceChildren(); $('lbNote').textContent = 'Loading…';
+  for (const b of $('lbTabs').children) b.setAttribute('aria-pressed', (b.dataset.v === '1') === shown);
+  $('lbAdd').hidden = !myTime || added || shown !== myTraffic;
   try {
-    const r = await (await fetch(boardURL(), body ? { method: 'POST', body: JSON.stringify(body) } : {})).json(); if (r.err) return void ($('lbNote').textContent = r.err);
+    const r = await (await fetch(body ? boardURL() : `${boardURL()}?traffic=${shown ? 1 : 0}`, body ? { method: 'POST', body: JSON.stringify(body) } : {})).json(); if (n !== asked) return; if (r.err) return void ($('lbNote').textContent = r.err);
     $('lb').replaceChildren(...r.top.map(x => { const li = document.createElement('li'), s = document.createElement('span'); s.textContent = secs(x.time); li.append(x.name, s); return li; }));
-    if (body) $('lbAdd').hidden = true;
-    $('lbNote').textContent = body ? 'Added.' : note || (r.top.length ? '' : 'No times yet.');
-  } catch { $('lbNote').textContent = 'Could not reach the leaderboard.'; }
+    if (body) { added = true; $('lbAdd').hidden = true; }
+    $('lbNote').textContent = body ? 'Added.' : r.top.length ? '' : 'No times yet.';
+  } catch { if (n === asked) $('lbNote').textContent = 'Could not reach the leaderboard.'; }
 }
-function raceBoard(time, note) { myTime = time; $('again').textContent = 'Go again'; $('lbBox').hidden = false; $('lb').replaceChildren(); $('lbAdd').hidden = !time; $('lbName').value = store.get('nick') || ''; board(null, note); }
-$('lbSend').onclick = () => { const name = $('lbName').value.trim(); if (!name) return void ($('lbNote').textContent = 'Enter a nickname.'); store.set('nick', name); board({ name, time: myTime }); };
+function raceBoard(time, withTraffic) { myTime = time; myTraffic = shown = withTraffic; added = false; $('again').textContent = 'Go again'; $('lbBox').hidden = false; $('lbName').value = store.get('nick') || ''; board(); }
+for (const b of $('lbTabs').children) b.onclick = () => { shown = b.dataset.v === '1'; board(); };
+$('lbSend').onclick = () => { const name = $('lbName').value.trim(); if (!name) return void ($('lbNote').textContent = 'Enter a nickname.'); store.set('nick', name); board({ name, time: myTime, traffic: myTraffic }); };
 $('lbName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('lbSend').click(); };
-$('bBoard').onclick = () => { $('menu').hidden = true; state = 'over'; lastMode = { race: 1 }; $('overT').textContent = 'Comenarra race'; $('overB').textContent = ''; raceBoard(0); $('again').textContent = 'Race'; $('over').hidden = false; };
+$('bBoard').onclick = () => { $('menu').hidden = true; state = 'over'; lastMode = { race: 1 }; $('overT').textContent = 'Comenarra race'; $('overB').textContent = ''; raceBoard(0, traffic); $('again').textContent = 'Race'; $('over').hidden = false; };
 const setTraffic = v => { traffic = v; store.set('traffic', v ? '1' : '0'); for (const b of $('traf').children) b.setAttribute('aria-pressed', b.dataset.v === (v ? '1' : '0')); };
 for (const b of $('traf').children) b.onclick = () => setTraffic(b.dataset.v === '1');
 setTraffic(traffic);
+// iPhones can still zoom on a double tap, so the steering and pedals cancel the browser's own touch handling
+for (const type of ['touchstart', 'touchend']) $('touch').addEventListener(type, e => e.preventDefault(), { passive: false });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 $('nick').value = store.get('nick') || '';
 $('bFriends').onclick = () => { $('friends').hidden = !$('friends').hidden; };
 $('bCreate').onclick = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; joinRoom([...crypto.getRandomValues(new Uint32Array(5))].map(n => A[n % A.length]).join(''), true); };

@@ -21,7 +21,8 @@
 <style>
 :root{color-scheme:light;--g:#00693e;--d:#00492b;--w:#fff;--y:#ffcf1a;--r:#d3202a;--ink:#14231b;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--rr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:#c4dcec;color:var(--w);font:700 16px/1.35 Barlow,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#c4dcec;color:var(--w);font:700 16px/1.35 Barlow,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body,body *{touch-action:manipulation} /* no double-tap zoom */
 #view{cursor:grab;position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-height:44px}
 :focus-visible{outline:3px solid var(--y);outline-offset:2px}
@@ -105,6 +106,7 @@ h1{margin:0 0 16px;font-weight:800;font-size:clamp(34px,8vw,44px);line-height:1;
 @media(max-height:460px){#menu .sign{padding:14px 16px}#menu h1{font-size:1.6rem;margin-bottom:8px}#menu .go,#menu .more{margin-top:8px}#menu .go button,#menu .more button{flex-direction:row;height:48px;border-radius:12px;font-size:1rem}#menu .go svg,#menu .more svg{width:22px;height:22px}}
 #menu #traf{display:flex;gap:6px}#menu #traf button{padding:0 14px;border-radius:10px;background:none;color:var(--muted)}#menu #traf [aria-pressed=true]{background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1px var(--line),0 2px 8px #0000000f}
 #menu #trafRow{align-items:center}#menu #bBoard{display:block;width:100%;margin-top:6px;background:none;color:var(--muted);text-decoration:underline}
+#lbTabs{display:flex;gap:6px;margin-top:10px}#lbTabs button{border-radius:9px;background:none;padding:0 12px}#lbTabs [aria-pressed=true]{background:var(--w);color:var(--g)}
 #lb{margin:10px 0 0;padding-left:28px;max-height:min(280px,36vh);overflow:auto}#lb li span{float:right;font-variant-numeric:tabular-nums}#lbNote{margin:8px 0 0}#lbAdd{margin-top:10px}#lbAdd button{border-radius:9px;background:var(--d);padding:0 12px}
 </style>
 <script>
@@ -144,7 +146,7 @@ if (/^(www\.)?jackbuzzie\.com$/.test(location.hostname)) {
 <div id="friends" hidden><div id="roomIn"><div class="find"><input id="nick" maxlength="16" placeholder="Nickname" aria-label="Nickname" autocomplete="off"></div><div class="join"><div class="find"><input id="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><button type="button" id="bJoin">Join</button><button type="button" id="bCreate">Create</button></div></div>
 <div id="roomOn" class="row" hidden><span id="roomT"></span><button type="button" id="bLeave">Leave</button></div><p id="roomE" role="status" hidden></p></div>
 <p class="src">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>, Microsoft | Addresses: G-NAF © Geoscape Australia | <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain</a></p></div></div>
-<div id="over" hidden><div class="sign"><h1 id="overT"></h1><div id="overB"></div><div id="lbBox" hidden><ol id="lb"></ol><p id="lbNote" role="status"></p><div id="lbAdd" class="join"><div class="find"><input id="lbName" maxlength="16" placeholder="Nickname" aria-label="Nickname" autocomplete="off"></div><button type="button" id="lbSend">Add time</button></div></div><div class="go"><button id="again" class="main">Go again</button><button id="toMenu">Menu</button></div></div></div>
+<div id="over" hidden><div class="sign"><h1 id="overT"></h1><div id="overB"></div><div id="lbBox" hidden><div id="lbTabs"><button type="button" data-v="1">Traffic</button><button type="button" data-v="0">No traffic</button></div><ol id="lb"></ol><p id="lbNote" role="status"></p><div id="lbAdd" class="join"><div class="find"><input id="lbName" maxlength="16" placeholder="Nickname" aria-label="Nickname" autocomplete="off"></div><button type="button" id="lbSend">Add time</button></div></div><div class="go"><button id="again" class="main">Go again</button><button id="toMenu">Menu</button></div></div></div>
 <div id="load"><div><h1>Drive <small class="beta">Beta</small></h1><span><i id="bar"></i></span><p id="loadT">Loading the map</p></div></div>
 <script src="three.min.js"></script><script src="world.js"></script><script src="game.js"></script>
 </body></html>

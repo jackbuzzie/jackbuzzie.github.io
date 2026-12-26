@@ -1,6 +1,6 @@
 // Drive server: multiplayer rooms (car positions are passed on, not stored) and the race leaderboard (D1).
 //   WebSocket /room/CODE?name=Jack[&new=1]
-//   GET /race | POST /race {name, time}
+//   GET /race?traffic=1|0 | POST /race {name, time, traffic}
 import {DurableObject} from 'cloudflare:workers';
 
 const ORIGINS = [/^https:\/\/(www\.)?jackbuzzie\.com$/, /^https:\/\/jackbuzzie\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
@@ -71,15 +71,17 @@ export class Room extends DurableObject {
   webSocketError(ws) { this.webSocketClose(ws); }
 }
 
-// Comenarra race leaderboard: each nickname keeps its best time. Times come from the browser, so they can be faked;
+// Comenarra race leaderboards (traffic on and off): each nickname keeps its best time on each. Times come from the browser, so they can be faked;
 // the limits only stop impossible times and floods. 88 s is 6.9 km at the fastest car's top speed.
 async function race(req, env) {
   const origin = req.headers.get('Origin') || '';
   if (!ORIGINS.some(r => r.test(origin))) return new Response('Forbidden', {status: 403});
   const reply = body => Response.json(body, {headers: {'Access-Control-Allow-Origin': origin, 'Vary': 'Origin'}});
+  let traffic = new URL(req.url).searchParams.get('traffic') === '0' ? 0 : 1;
   if (req.method === 'POST') {
     let b; try { b = JSON.parse((await req.text()).slice(0, 200)) || {}; } catch { b = {}; }
     const name = clean(b.name), time = b.time;
+    traffic = b.traffic === false ? 0 : 1;
     if (!name) return reply({err: 'Enter a nickname.'});
     if (!Number.isFinite(time) || time < 88 || time > 3600) return reply({err: 'That time cannot be added.'});
     if (await badName(env.DB, name)) return reply({err: 'Choose a different nickname.'});
@@ -88,10 +90,10 @@ async function race(req, env) {
     const {n} = await env.DB.prepare('INSERT INTO drive_hits (key, n, date) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET n = n + 1 RETURNING n').bind(key, Date.now()).first();
     if (n > 20) return reply({err: 'Too many tries. Try again later.'});
     await env.DB.prepare('DELETE FROM drive_hits WHERE date < ?').bind(Date.now() - 7200000).run();
-    await env.DB.prepare('INSERT INTO drive_race (key, name, time, date) VALUES (?,?,?,?) ON CONFLICT(key) DO UPDATE SET name = excluded.name, time = excluded.time, date = excluded.date WHERE excluded.time < drive_race.time')
-      .bind(name.toLowerCase(), name, Math.round(time * 10) / 10, Date.now()).run();
+    await env.DB.prepare('INSERT INTO drive_race (key, name, time, date, traffic) VALUES (?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET name = excluded.name, time = excluded.time, date = excluded.date WHERE excluded.time < drive_race.time')
+      .bind(name.toLowerCase() + (traffic ? '' : '\noff'), name, Math.round(time * 10) / 10, Date.now(), traffic).run();
   }
-  const {results} = await env.DB.prepare('SELECT name, time FROM drive_race ORDER BY time, date LIMIT 10').all();
+  const {results} = await env.DB.prepare('SELECT name, time FROM drive_race WHERE traffic = ? ORDER BY time, date LIMIT 10').bind(traffic).all();
   return reply({top: results});
 }
 
