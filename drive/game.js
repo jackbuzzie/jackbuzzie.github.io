@@ -327,7 +327,7 @@ function controls() {
 let last = 0, slow = 0, frames = 0;
 function frame(ms) {
   requestAnimationFrame(frame); const raw = Math.min(.25, (ms - last) / 1000 || .016), dt = Math.min(.1, raw); last = ms; if (document.hidden) return;
-  if (!mapOpen) { const n = Math.ceil(dt / .017); for (let i = 0; i < n; i++) drive(dt / n); clock += dt; stepSignals(); stepTraffic(dt); stepTrains(dt); stepRun(dt); stepRace(dt); camera(dt, ms / 1000); }
+  if (!mapOpen) { const n = Math.ceil(dt / .017); for (let i = 0; i < n; i++) { drive(dt / n); bumpFriends(); } clock += dt; stepSignals(); stepTraffic(dt); stepTrains(dt); stepRun(dt); stepRace(dt); camera(dt, ms / 1000); }
   stepFriends(dt); stepInvite();
   streamChunks(me.x + me.vx * 2, me.z + me.vz * 2, 5); if (state !== 'menu') hud(dt); stepSound(dt); if (!mapOpen) renderer.render(scene, cam);
   // hold a playable frame rate by lowering resolution, then range
@@ -386,7 +386,22 @@ function moveFriend(f, [x, z, y, h, kind, paint]) {
   if (!CARS[kind] || !PAINT[paint]) return;
   if (f.look !== kind + ':' + paint) { f.look = kind + ':' + paint; f.g.clear(); const m = M.car.clone(); m.color.copy(PAINT[paint]); const b = new THREE.Mesh(carGeo(kind), m); b.castShadow = true; f.g.add(b, nameTag(f.name)); }
   if (!f.to || Math.hypot(x - f.g.position.x, z - f.g.position.z) > 40) { f.g.position.set(x, y, z); f.g.rotation.y = -h; }
+  const now = performance.now(), t = Math.max(.08, (now - (f.at || 0)) / 1000); f.at = now;
+  const jumped = !f.to || Math.hypot(x - f.to.x, z - f.to.z) > 40; f.v = jumped || t > 1 ? [0, 0] : [(x - f.to.x) / t, (z - f.to.z) / t]; if (jumped) f.solid = false;
   f.to = { x, y, z, h }; f.g.visible = true;
+}
+// each player's game pushes its own car off the others. A car that starts or lands on top of you stays passable until you're apart.
+let lastAt = [0, 0];
+function bumpFriends() {
+  if (Math.hypot(me.x - lastAt[0], me.z - lastAt[1]) > 8) for (const f of friends.values()) f.solid = false;
+  lastAt = [me.x, me.z]; if (state !== 'drive') return;
+  for (const f of friends.values()) {
+    if (!f.to) continue; const p = f.g.position, h = -f.g.rotation.y, hits = [];
+    if (Math.hypot(p.x - me.x, p.z - me.z) < 7 && Math.abs(p.y - me.y) < 2.5) for (const a of [1.15, -1.15]) for (const b of [1.15, -1.15]) { const dx = me.x + Math.cos(me.h) * a - p.x - Math.cos(h) * b, dz = me.z + Math.sin(me.h) * a - p.z - Math.sin(h) * b, d = Math.hypot(dx, dz) || 1; if (d < 1.95) hits.push([dx / d, dz / d, (1.95 - d) * .3]); }
+    if (!hits.length) { f.solid = true; continue; }
+    if (!f.solid) continue;
+    const [vx, vz] = performance.now() - f.at < 300 ? f.v : [0, 0]; me.vx -= vx; me.vz -= vz; for (const n of hits) knock(n, .6); me.vx += vx; me.vz += vz;
+  }
 }
 function dropFriend(id) { const f = friends.get(id); if (f) scene.remove(f.g); friends.delete(id); }
 function stepFriends(dt) {
