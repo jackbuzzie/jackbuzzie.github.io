@@ -392,9 +392,12 @@ function moveFriend(f, [x, z, y, h, kind, paint]) {
 }
 // each player's game pushes its own car off the others. A car that starts or lands on top of you stays passable until you're apart.
 let lastAt = [0, 0];
+// collision is chosen by whoever creates the room; outside a room the switch sets what your next room starts with
+let myHit = store.get('hit') !== '0', roomHit = true, host = false;
+function showHit() { const on = code ? roomHit : myHit; for (const b of $('hit').children) { b.setAttribute('aria-pressed', b.dataset.v === (on ? '1' : '0')); b.disabled = !!code && !host; } $('hitNote').hidden = !code || host; }
 function bumpFriends() {
   if (Math.hypot(me.x - lastAt[0], me.z - lastAt[1]) > 8) for (const f of friends.values()) f.solid = false;
-  lastAt = [me.x, me.z]; if (state !== 'drive') return;
+  lastAt = [me.x, me.z]; if (state !== 'drive' || (code && !roomHit)) return;
   for (const f of friends.values()) {
     if (!f.to) continue; const p = f.g.position, h = -f.g.rotation.y, hits = [];
     if (Math.hypot(p.x - me.x, p.z - me.z) < 7 && Math.abs(p.y - me.y) < 2.5) for (const a of [1.15, -1.15]) for (const b of [1.15, -1.15]) { const dx = me.x + Math.cos(me.h) * a - p.x - Math.cos(h) * b, dz = me.z + Math.sin(me.h) * a - p.z - Math.sin(h) * b, d = Math.hypot(dx, dz) || 1; if (d < 1.95) hits.push([dx / d, dz / d, (1.95 - d) * .3]); }
@@ -417,15 +420,16 @@ function roomUI(note = '') {
   $('roomT').textContent = code ? `Room ${code} | ${n} ${n === 1 ? 'player' : 'players'}` : ''; $('roomE').textContent = note; $('roomE').hidden = !note;
   $('room').textContent = code ? `Room ${code} | ${n}` : ''; $('room').hidden = !code;
 }
-function leaveRoom(note) { const old = ws; ws = null; code = ''; old?.close(); for (const id of [...friends.keys()]) dropFriend(id); roomUI(note); }
+function leaveRoom(note) { const old = ws; ws = null; code = ''; host = false; showHit(); old?.close(); for (const id of [...friends.keys()]) dropFriend(id); roomUI(note); }
 function joinRoom(want, create) {
   const name = $('nick').value.trim(); if (!name) return roomUI('Enter a nickname.');
   if (!/^[A-Z2-9]{5}$/.test(want)) return roomUI('Room codes are 5 characters.');
   leaveRoom('Connecting…'); store.set('nick', name);
-  const s = ws = new WebSocket(`${ROOMS}/room/${want}?name=${encodeURIComponent(name)}${create ? '&new=1' : ''}`); let why = '';
+  const s = ws = new WebSocket(`${ROOMS}/room/${want}?name=${encodeURIComponent(name)}${create ? `&new=1&hit=${myHit ? 1 : 0}` : ''}`); let why = '';
   s.onmessage = e => { if (s !== ws) return; const m = JSON.parse(e.data);
     if (m.err) why = m.err;
-    else if (m.ok) { code = want; sent = ''; m.players.forEach(addFriend); roomUI(); }
+    else if (m.ok) { code = want; sent = ''; host = !!create; roomHit = m.hit !== 0; showHit(); m.players.forEach(addFriend); roomUI(); }
+    else if (m.hit === 0 || m.hit === 1) { roomHit = !!m.hit; showHit(); toast(`Collision ${roomHit ? 'on' : 'off'}`); }
     else if (m.join) { addFriend(m.join); sent = ''; roomUI(); toast(`${m.join.name} joined`); }
     else if (m.left) { const f = friends.get(m.left); if (f) toast(`${f.name} left`); dropFriend(m.left); roomUI(); }
     else { const f = friends.get(m.id); if (!f) return;
@@ -473,6 +477,8 @@ $('lbRace').onchange = () => { lastMode = { race: $('lbRace').value }; board(); 
 $('bBoard').onclick = () => { $('menu').hidden = true; state = 'over'; lastMode = { race: picked() }; $('overT').textContent = 'Leaderboard'; $('overB').textContent = ''; raceBoard(0, traffic, picked()); $('again').textContent = 'Race'; $('over').hidden = false; };
 const setTraffic = v => { traffic = v; store.set('traffic', v ? '1' : '0'); for (const b of $('traf').children) b.setAttribute('aria-pressed', b.dataset.v === (v ? '1' : '0')); };
 for (const b of $('traf').children) b.onclick = () => setTraffic(b.dataset.v === '1');
+for (const b of $('hit').children) b.onclick = () => { const on = b.dataset.v === '1'; if (code) { roomHit = on; if (ws?.readyState === 1) ws.send(JSON.stringify({ hit: on ? 1 : 0 })); } else { myHit = on; store.set('hit', on ? '1' : '0'); } showHit(); };
+showHit();
 setTraffic(traffic);
 // iPhones can still zoom on a double tap, so the steering and pedals cancel the browser's own touch handling
 for (const type of ['touchstart', 'touchend']) $('touch').addEventListener(type, e => e.preventDefault(), { passive: false });

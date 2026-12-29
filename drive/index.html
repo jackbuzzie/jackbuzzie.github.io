@@ -138,6 +138,7 @@ body:has(#pick:not([hidden])) #zin{bottom:calc(266px + var(--b))}body:has(#pick:
 #lbTabs{background:var(--sg);padding:4px;border-radius:14px}#lbTabs button{flex:1;border:0;border-radius:10px!important;background:none!important;color:var(--mu)!important;min-height:38px}#lbTabs [aria-pressed=true]{background:var(--cd)!important;color:var(--tx)!important}
 #lb{list-style-position:inside;padding:0!important}#lb li{background:var(--cd);border-radius:12px;padding:9px 14px;margin-bottom:6px}#lbNote{color:var(--mu)}
 #challenge{border-radius:22px!important;width:300px!important;padding:18px!important}
+#hit button:disabled{cursor:default;opacity:.55}#hitNote{color:var(--mu)}
 </style>
 <script>
 // visitor counts, as on the rest of jackbuzzie.com (only on the real domain)
@@ -187,11 +188,12 @@ if (/^(www\.)?jackbuzzie\.com$/.test(location.hostname)) {
 <h3>Car</h3><div class="seg" id="kinds"></div><div id="paints"></div>
 <div id="steerRow"><h3>Steering</h3><div class="seg" id="steers"><button type="button" data-v="tilt">Tilt</button><button type="button" data-v="slider">Slider</button><button type="button" data-v="stick">Joystick</button></div></div>
 <h3>Traffic</h3><div class="seg" id="traf"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div>
+<h3>Collision in rooms</h3><div class="seg" id="hit"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div><small id="hitNote" hidden>Set by the room creator</small>
 <h3>Sound</h3><div class="seg" id="snd"><button type="button" data-v="1">On</button><button type="button" data-v="0">Off</button></div>
 <p class="src">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/">Overture Maps</a>, Microsoft | Addresses: G-NAF © Geoscape Australia | <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain</a></p>
 </div>
 </div></div>
 <div id="over" hidden><div class="sign"><h1 id="overT"></h1><div id="overB"></div><div id="lbBox" hidden><select id="lbRace" aria-label="Race"></select><div id="lbTabs"><button type="button" data-v="1">Traffic</button><button type="button" data-v="0">No traffic</button></div><ol id="lb"></ol><p id="lbNote" role="status"></p><div id="lbAdd" class="join"><div class="find"><input id="lbName" maxlength="16" placeholder="Nickname" aria-label="Nickname" autocomplete="off"></div><button type="button" id="lbSend">Add time</button></div></div><div class="go"><button id="again" class="main">Go again</button><button id="toMenu">Menu</button></div></div></div>
 <div id="load"><div><h1>Drive <small class="beta">Beta</small></h1><span><i id="bar"></i></span><p id="loadT">Loading the map</p></div></div>
-<script src="three.min.js"></script><script src="world.js?v=2"></script><script src="game.js?v=6"></script>
+<script src="three.min.js"></script><script src="world.js?v=2"></script><script src="game.js?v=7"></script>
 </body></html>

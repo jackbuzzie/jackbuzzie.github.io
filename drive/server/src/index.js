@@ -1,5 +1,5 @@
 // Drive server: multiplayer rooms (car positions are passed on, not stored) and the race leaderboard (D1).
-//   WebSocket /room/CODE?name=Jack[&new=1]
+//   WebSocket /room/CODE?name=Jack[&new=1[&hit=0]]
 //   GET /race?traffic=1|0 | POST /race {name, time, traffic}
 import {DurableObject} from 'cloudflare:workers';
 
@@ -47,10 +47,14 @@ export class Room extends DurableObject {
     if (!name) return refuse('Enter a nickname.');
     if (await badName(this.env.DB, name)) return refuse('Choose a different nickname.');
     const [client, server] = Object.values(new WebSocketPair());
-    const me = {id: crypto.randomUUID().slice(0, 8), name};
+    // whoever creates the room chooses whether cars collide
+    const host = url.searchParams.get('new') === '1';
+    if (host) await this.ctx.storage.put('hit', url.searchParams.get('hit') === '0' ? 0 : 1);
+    const hit = (await this.ctx.storage.get('hit')) ?? 1;
+    const me = {id: crypto.randomUUID().slice(0, 8), name, host};
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(me);
-    server.send(JSON.stringify({ok: 1, players: others.map(w => w.deserializeAttachment())}));
+    server.send(JSON.stringify({ok: 1, hit, players: others.map(w => w.deserializeAttachment())}));
     this.send(server, {join: me});
     return new Response(null, {status: 101, webSocket: client});
   }
@@ -58,10 +62,15 @@ export class Room extends DurableObject {
     const s = JSON.stringify(msg);
     for (const w of this.ctx.getWebSockets()) if (w !== from && w.readyState === 1) w.send(s);
   }
-  webSocketMessage(ws, data) {
+  async webSocketMessage(ws, data) {
     if (typeof data !== 'string' || data.length > 200) return;
     let m; try { m = JSON.parse(data) || {}; } catch { return; }
-    const {p, race, done, of} = m, {id} = ws.deserializeAttachment();
+    const {p, race, done, of, hit} = m, {id, host} = ws.deserializeAttachment();
+    if (hit === 0 || hit === 1) {
+      if (!host) return;
+      await this.ctx.storage.put('hit', hit);
+      return this.send(ws, {hit});
+    }
     if (race === 1 || Object.hasOwn(RACES, race)) return this.send(ws, {id, race});
     if (Number.isFinite(done)) return this.send(ws, {id, done, of: Object.hasOwn(RACES, of) ? of : 'comenarra'});
     if (!Array.isArray(p) || p.length !== 6 || !p.every(Number.isFinite)) return;
